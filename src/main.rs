@@ -1,8 +1,9 @@
-//! Proxmark3 Studio (CoilDesk) — Pure Rust Native macOS Desktop Studio.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+//! Proxmark3 Studio (CoilDesk) — Pure Rust Native Cross-Platform Desktop Studio.
 //!
-//! Uses `tao` + `wry` (macOS native WKWebView) + `muda` (native macOS Edit menu for Cmd+C/V/X/A)
-//! with zero Node.js or external CDN dependencies. All hardware communication runs through our
-//! native Rust PM3a/PM3b/OLD USB CDC protocol engine.
+//! Uses `tao` + `wry` (macOS WKWebView / Linux WebKitGTK / Windows WebView2) + `muda` on macOS
+//! (native Edit menu for Cmd+C/V/X/A) with zero Node.js or external CDN dependencies.
+//! All hardware communication runs through our native Rust PM3a/PM3b/OLD USB CDC protocol engine.
 
 mod protocol;
 mod rfid;
@@ -11,13 +12,18 @@ mod worker;
 use std::path::PathBuf;
 
 use chrono::Local;
+#[cfg(target_os = "macos")]
 use muda::{Menu, PredefinedMenuItem, Submenu};
 use serde::{Deserialize, Serialize};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
+#[cfg(target_os = "linux")]
+use tao::platform::unix::WindowExtUnix;
 use tao::window::WindowBuilder;
 use wry::WebViewBuilder;
+#[cfg(target_os = "linux")]
+use wry::WebViewBuilderExtUnix;
 
 use crate::protocol::commands::{LfCloneChip, Raw14aOptions};
 use crate::rfid::em410x::{parse_em410x_id, Em410xCard};
@@ -165,9 +171,12 @@ fn main() {
     let proxy_ipc = event_loop.create_proxy();
 
     // Native macOS menu bar (preserves Cmd+C / Cmd+V / Cmd+X / Cmd+A / Cmd+Z / Cmd+Q inside WKWebView)
-    let menu_bar = build_native_menu();
     #[cfg(target_os = "macos")]
-    menu_bar.init_for_nsapp();
+    let _menu_bar = {
+        let menu_bar = build_native_menu();
+        menu_bar.init_for_nsapp();
+        menu_bar
+    };
 
     let window = WindowBuilder::new()
         .with_title("Proxmark3 Studio — CoilDesk")
@@ -176,21 +185,31 @@ fn main() {
         .build(&event_loop)
         .expect("Failed to create application window");
 
-    let webview = WebViewBuilder::new()
+    let webview_builder = WebViewBuilder::new()
         .with_html(EMBEDDED_UI_HTML)
         .with_ipc_handler(move |req| {
             let _ = proxy_ipc.send_event(UserEvent::IpcMessage(req.body().to_string()));
-        })
+        });
+
+    #[cfg(target_os = "linux")]
+    let webview = webview_builder
+        .build_gtk(
+            window
+                .default_vbox()
+                .expect("Failed to obtain GTK vbox for WebView"),
+        )
+        .expect("Failed to create WebKitGTK WebView");
+
+    #[cfg(not(target_os = "linux"))]
+    let webview = webview_builder
         .build(&window)
-        .expect("Failed to create WKWebView");
+        .expect("Failed to create native WebView");
 
     let worker = WorkerHandle::spawn(move || {
         let _ = proxy_worker.send_event(UserEvent::WorkerReady);
     });
 
-    let vault_path = std::env::current_dir()
-        .unwrap_or_else(|_| PathBuf::from("."))
-        .join("cards_vault.json");
+    let vault_path = resolve_vault_path();
     let mut vault_cards = load_vault(&vault_path);
     let mut pending_events: Vec<WorkerEvent> = Vec::new();
     let mut ui_ready = false;
@@ -670,6 +689,7 @@ fn parse_hex_u32(s: &str) -> Result<u32, std::num::ParseIntError> {
     )
 }
 
+#[cfg(target_os = "macos")]
 fn build_native_menu() -> Menu {
     let menu = Menu::new();
     let app_menu = Submenu::new("Proxmark3 Studio", true);
@@ -700,6 +720,45 @@ fn build_native_menu() -> Menu {
     menu
 }
 
+fn resolve_vault_path() -> PathBuf {
+    if let Ok(cwd) = std::env::current_dir() {
+        let local = cwd.join("cards_vault.json");
+        if local.exists() {
+            return local;
+        }
+    }
+    #[cfg(target_os = "windows")]
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        let dir = PathBuf::from(appdata).join("proxmark3-studio");
+        if std::fs::create_dir_all(&dir).is_ok() {
+            return dir.join("cards_vault.json");
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if let Ok(home) = std::env::var("HOME") {
+        let dir = PathBuf::from(home)
+            .join("Library")
+            .join("Application Support")
+            .join("proxmark3-studio");
+        if std::fs::create_dir_all(&dir).is_ok() {
+            return dir.join("cards_vault.json");
+        }
+    }
+    #[cfg(target_os = "linux")]
+    if let Ok(home) = std::env::var("HOME") {
+        let dir = std::env::var("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| PathBuf::from(home).join(".local").join("share"))
+            .join("proxmark3-studio");
+        if std::fs::create_dir_all(&dir).is_ok() {
+            return dir.join("cards_vault.json");
+        }
+    }
+    std::env::current_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("cards_vault.json")
+}
+
 fn load_vault(path: &PathBuf) -> Vec<SavedCardEntry> {
     std::fs::read_to_string(path)
         .ok()
@@ -708,20 +767,44 @@ fn load_vault(path: &PathBuf) -> Vec<SavedCardEntry> {
 }
 
 fn save_vault(path: &PathBuf, cards: &[SavedCardEntry]) {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
     if let Ok(json) = serde_json::to_string_pretty(cards) {
         let _ = std::fs::write(path, json);
     }
 }
 
 fn detect_external_pm3_binary() -> Option<String> {
-    for c in [
+    #[cfg(target_os = "windows")]
+    let candidates = ["pm3.exe", "proxmark3.exe"];
+    #[cfg(not(target_os = "windows"))]
+    let candidates = [
         "/opt/homebrew/bin/pm3",
         "/usr/local/bin/pm3",
+        "/usr/bin/pm3",
         "/opt/homebrew/bin/proxmark3",
         "/usr/local/bin/proxmark3",
-    ] {
+        "/usr/bin/proxmark3",
+    ];
+    for c in candidates {
         if std::path::Path::new(c).exists() {
             return Some(c.to_string());
+        }
+    }
+    if let Ok(path_var) = std::env::var("PATH") {
+        let names: &[&str] = if cfg!(target_os = "windows") {
+            &["pm3.exe", "proxmark3.exe"]
+        } else {
+            &["pm3", "proxmark3"]
+        };
+        for dir in std::env::split_paths(&path_var) {
+            for name in names {
+                let p = dir.join(name);
+                if p.is_file() {
+                    return Some(p.to_string_lossy().into_owned());
+                }
+            }
         }
     }
     None

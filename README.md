@@ -1,10 +1,26 @@
 # Proxmark3 Studio · CoilDesk
 
-纯 Rust 编写的轻量级 **Proxmark3 Easy** 桌面图形控制工具（单文件原生二进制，无需 Node.js / Electron，无需预先安装外部 `pm3` CLI）。
+[![Build & Release](https://github.com/zxfccmm4/proxmark3-studio/actions/workflows/release.yml/badge.svg)](https://github.com/zxfccmm4/proxmark3-studio/actions/workflows/release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/zxfccmm4/proxmark3-studio?include_prereleases&label=Release)](https://github.com/zxfccmm4/proxmark3-studio/releases)
+
+纯 Rust 编写的跨平台 **Proxmark3 Easy** 桌面图形控制工具（支持 **macOS / Linux / Windows**，单文件原生二进制，无需 Node.js / Electron，无需预先安装外部 `pm3` CLI）。
 
 通过原生实现的 `PM3a` / `PM3b` / `OLD` USB CDC 串口协议直接与运行 **Iceman (RRG)** 固件（实测 `v4.18341`）的 Proxmark3 硬件通信，并以「桌面双圈 (CoilDesk)」精密仪器风格重构了日常 RFID / 门禁卡读写、天线调谐、波形示波与本地卡片库工作流。
 
 ![CoilDesk 工作台预览](docs/bench.png)
+
+---
+
+## 下载预编译版本
+
+前往 [GitHub Releases](https://github.com/zxfccmm4/proxmark3-studio/releases) 下载对应平台的预编译安装包（每次代码推送至 `main` 或打 `v*` 标签均会通过 GitHub Actions 自动构建并发布）：
+
+| 平台 | 架构 | 安装包 | 运行说明 |
+| --- | --- | --- | --- |
+| **macOS** | Apple Silicon (M1–M4) | `proxmark3-studio-*-macos-arm64.zip` | 解压双击 `Proxmark3 Studio.app`；如遇未签名拦截，终端执行 `xattr -cr "Proxmark3 Studio.app"` |
+| **macOS** | Intel (x86_64) | `proxmark3-studio-*-macos-x86_64.zip` | 同上 |
+| **Linux** | x86_64 | `proxmark3-studio-*-linux-x86_64.tar.gz` | 需安装 `libwebkit2gtk-4.1-0`；普通用户访问 `/dev/ttyACM*` 请加入 `dialout` 组 |
+| **Windows** | x86_64 | `proxmark3-studio-*-windows-x86_64.zip` | Windows 10/11 自带 WebView2，解压双击 `proxmark3-studio.exe` 即可运行 |
 
 ---
 
@@ -76,7 +92,7 @@
 ## 快速开始
 
 ### 环境要求
-- **操作系统**：macOS（已于 Apple Silicon macOS 实机验证；Linux/Windows 需系统 WebView 运行时与对应串口驱动）
+- **操作系统**：macOS 11+ / Linux (Ubuntu 22.04+ 等，编译需 `libwebkit2gtk-4.1-dev libgtk-3-dev libudev-dev pkg-config`) / Windows 10–11 (MSVC + Edge WebView2)
 - **工具链**：Rust Stable（1.80+）
 - **硬件**：Proxmark3 Easy（Iceman / RRG `v4.x` 固件，实测 `v4.18341`）
 

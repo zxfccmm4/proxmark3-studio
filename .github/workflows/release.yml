@@ -1,0 +1,307 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'docs/**'
+  tags:
+    - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Determine Release Tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      title: ${{ steps.meta.outputs.title }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      is_nightly: ${{ steps.meta.outputs.is_nightly }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute release tag and mode
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CARGO_VER=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          echo "version=${CARGO_VER}" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "title=Proxmark3 Studio ${TAG}" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "is_nightly=false" >> "$GITHUB_OUTPUT"
+          else
+            VER_TAG="v${CARGO_VER}"
+            if gh release view "${VER_TAG}" >/dev/null 2>&1; then
+              echo "tag=nightly" >> "$GITHUB_OUTPUT"
+              echo "title=Proxmark3 Studio Nightly (自动构建)" >> "$GITHUB_OUTPUT"
+              echo "prerelease=true" >> "$GITHUB_OUTPUT"
+              echo "is_nightly=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "tag=${VER_TAG}" >> "$GITHUB_OUTPUT"
+              echo "title=Proxmark3 Studio ${VER_TAG}" >> "$GITHUB_OUTPUT"
+              echo "prerelease=false" >> "$GITHUB_OUTPUT"
+              echo "is_nightly=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  build:
+    name: Build (${{ matrix.label }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Apple Silicon (arm64)
+            os: macos-14
+            target: aarch64-apple-darwin
+            platform: macos-arm64
+            ext: zip
+            run_tests: true
+          - label: macOS Intel (x86_64)
+            os: macos-14
+            target: x86_64-apple-darwin
+            platform: macos-x86_64
+            ext: zip
+            run_tests: false
+          - label: Linux x86_64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            ext: tar.gz
+            run_tests: true
+          - label: Windows x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            ext: zip
+            run_tests: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux GTK / WebKitGTK / udev dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libudev-dev \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.platform }}
+
+      - name: Run unit tests
+        if: matrix.run_tests
+        run: cargo test --target ${{ matrix.target }}
+
+      - name: Build Release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package macOS .app bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          STAGE="stage-${PLATFORM}"
+          APP="${STAGE}/Proxmark3 Studio.app"
+          mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources"
+          cp "target/${TARGET}/release/proxmark3-studio" "${APP}/Contents/MacOS/proxmark3-studio"
+          chmod +x "${APP}/Contents/MacOS/proxmark3-studio"
+          cat > "${APP}/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>Proxmark3 Studio</string>
+            <key>CFBundleDisplayName</key>
+            <string>Proxmark3 Studio</string>
+            <key>CFBundleIdentifier</key>
+            <string>io.github.zxfccmm4.proxmark3-studio</string>
+            <key>CFBundleVersion</key>
+            <string>${VERSION}</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${VERSION}</string>
+            <key>CFBundleExecutable</key>
+            <string>proxmark3-studio</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>11.0</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          cp README.md "${STAGE}/"
+          mkdir -p dist
+          ASSET="proxmark3-studio-${TAG}-${PLATFORM}.zip"
+          (cd "${STAGE}" && ditto -c -k --sequesterRsrc --keepParent "Proxmark3 Studio.app" "../dist/${ASSET}")
+
+      - name: Package Linux tar.gz
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          STAGE="proxmark3-studio-${TAG}-${PLATFORM}"
+          mkdir -p "${STAGE}" dist
+          cp "target/${TARGET}/release/proxmark3-studio" "${STAGE}/proxmark3-studio"
+          chmod +x "${STAGE}/proxmark3-studio"
+          cp README.md "${STAGE}/"
+          tar -czf "dist/${STAGE}.tar.gz" "${STAGE}"
+
+      - name: Package Windows zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $stage = "proxmark3-studio-$env:TAG-$env:PLATFORM"
+          New-Item -ItemType Directory -Force -Path $stage, dist | Out-Null
+          Copy-Item "target/$env:TARGET/release/proxmark3-studio.exe" "$stage/proxmark3-studio.exe"
+          Copy-Item "README.md" "$stage/README.md"
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/$stage.zip" -Force
+
+      - name: Upload built archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: dist/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all platform archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum proxmark3-studio-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Prepare release notes and publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TITLE: ${{ needs.prepare.outputs.title }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          IS_NIGHTLY: ${{ needs.prepare.outputs.is_nightly }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          SHORT="${SHORT_SHA:0:7}"
+          NOTES_FILE=$(mktemp)
+
+          if [ "${IS_NIGHTLY}" = "true" ]; then
+            COMMIT_MSG=$(git log -1 --pretty=format:"%s")
+            cat > "${NOTES_FILE}" <<EOF
+          由 GitHub Actions 基于最新 \`main\` 分支代码自动构建发布（Commit \`${SHORT}\`：${COMMIT_MSG}）。
+
+          ### 下载说明
+          - **macOS (Apple Silicon M1/M2/M3/M4)**：\`proxmark3-studio-${TAG}-macos-arm64.zip\`（解压后如遇未签名提示，可执行 \`xattr -cr "Proxmark3 Studio.app"\`）
+          - **macOS (Intel)**：\`proxmark3-studio-${TAG}-macos-x86_64.zip\`
+          - **Linux (x86_64)**：\`proxmark3-studio-${TAG}-linux-x86_64.tar.gz\`（需系统安装 \`libwebkit2gtk-4.1-0\`）
+          - **Windows (x86_64)**：\`proxmark3-studio-${TAG}-windows-x86_64.zip\`（内置 Edge WebView2 运行时即可直接双击运行）
+
+          > 如需发布正式版本号，更新 \`Cargo.toml\` 中的 \`version\` 推送至 \`main\`，或直接推送 \`v*\` 标签即可自动创建正式 Release。
+          EOF
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -f "${TAG}" "${SHORT_SHA}"
+            git push -f origin "${TAG}"
+
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release edit "${TAG}" --title "${TITLE}" --notes-file "${NOTES_FILE}" --prerelease
+              gh release upload "${TAG}" dist/* --clobber
+            else
+              gh release create "${TAG}" dist/* \
+                --title "${TITLE}" \
+                --notes-file "${NOTES_FILE}" \
+                --prerelease
+            fi
+          else
+            # Extract version section from CHANGELOG.md when present
+            if [ -f CHANGELOG.md ] && grep -qE "^## \[?v?${VERSION}\]?" CHANGELOG.md; then
+              awk -v ver="${VERSION}" '
+                $0 ~ "^## \\[?v?" ver "\\]?" { found=1; next }
+                found && /^## / { exit }
+                found { print }
+              ' CHANGELOG.md > "${NOTES_FILE}"
+            fi
+
+            if [ ! -s "${NOTES_FILE}" ]; then
+              cat > "${NOTES_FILE}" <<EOF
+          ### Proxmark3 Studio ${TAG}
+
+          提供 **macOS (Apple Silicon & Intel)**、**Linux (x86_64)** 与 **Windows (x86_64)** 预编译可执行程序。
+          EOF
+            fi
+
+            cat >> "${NOTES_FILE}" <<EOF
+
+          ---
+          ### 预编译安装包说明
+          - **macOS (Apple Silicon)**：\`proxmark3-studio-${TAG}-macos-arm64.zip\`（解压后如遇未签名拦截，运行 \`xattr -cr "Proxmark3 Studio.app"\`）
+          - **macOS (Intel)**：\`proxmark3-studio-${TAG}-macos-x86_64.zip\`
+          - **Linux (x86_64)**：\`proxmark3-studio-${TAG}-linux-x86_64.tar.gz\`（需安装 \`libwebkit2gtk-4.1-0\`，串口访问建议将用户加入 \`dialout\` 组）
+          - **Windows (x86_64)**：\`proxmark3-studio-${TAG}-windows-x86_64.zip\`（解压双击 \`proxmark3-studio.exe\` 即可运行）
+          EOF
+
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release edit "${TAG}" --title "${TITLE}" --notes-file "${NOTES_FILE}"
+              gh release upload "${TAG}" dist/* --clobber
+            else
+              gh release create "${TAG}" dist/* \
+                --target "${SHORT_SHA}" \
+                --title "${TITLE}" \
+                --notes-file "${NOTES_FILE}"
+            fi
+          fi
