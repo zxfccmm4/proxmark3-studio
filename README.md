@@ -3,141 +3,144 @@
 [![Build & Release](https://github.com/zxfccmm4/proxmark3-studio/actions/workflows/release.yml/badge.svg)](https://github.com/zxfccmm4/proxmark3-studio/actions/workflows/release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/zxfccmm4/proxmark3-studio?include_prereleases&label=Release)](https://github.com/zxfccmm4/proxmark3-studio/releases)
 
-纯 Rust 编写的跨平台 **Proxmark3 Easy** 桌面图形控制工具（支持 **macOS / Linux / Windows**，单文件原生二进制，无需 Node.js / Electron，无需预先安装外部 `pm3` CLI）。
+**English** | [简体中文](README.zh-CN.md)
 
-通过原生实现的 `PM3a` / `PM3b` / `OLD` USB CDC 串口协议直接与运行 **Iceman (RRG)** 固件（实测 `v4.18341`）的 Proxmark3 硬件通信，并以「桌面双圈 (CoilDesk)」精密仪器风格重构了日常 RFID / 门禁卡读写、天线调谐、波形示波与本地卡片库工作流。
+A cross-platform, pure-Rust desktop GUI for **Proxmark3 Easy** (**macOS / Linux / Windows**) shipped as a lightweight single native binary — no Node.js, no Electron, and no pre-installed external `pm3` CLI required.
 
-![CoilDesk 工作台预览](docs/bench.png)
+It communicates directly with **Iceman (RRG)** firmware (verified on `v4.18341`) over a native Rust `PM3a` / `PM3b` / `OLD` USB CDC serial protocol engine, pairing hardware-instrument **CoilDesk** aesthetics with everyday RFID card reading/writing, antenna tuning, ADC waveform inspection, and a local card vault.
+
+![CoilDesk Workbench Preview](docs/bench.png)
 
 ---
 
-## 下载预编译版本
+## Prebuilt Downloads
 
-前往 [GitHub Releases](https://github.com/zxfccmm4/proxmark3-studio/releases) 下载对应平台的预编译安装包（每次代码推送至 `main` 或打 `v*` 标签均会通过 GitHub Actions 自动构建并发布）：
+Download prebuilt binaries from [GitHub Releases](https://github.com/zxfccmm4/proxmark3-studio/releases) (automatically built and published via GitHub Actions on every code push to `main` or `v*` tag):
 
-| 平台 | 架构 | 安装包 | 运行说明 |
+| Platform | Architecture | Package | Notes |
 | --- | --- | --- | --- |
-| **macOS** | Apple Silicon (M1–M4) | `proxmark3-studio-*-macos-arm64.zip` | 解压双击 `Proxmark3 Studio.app`；如遇未签名拦截，终端执行 `xattr -cr "Proxmark3 Studio.app"` |
-| **macOS** | Intel (x86_64) | `proxmark3-studio-*-macos-x86_64.zip` | 同上 |
-| **Linux** | x86_64 | `proxmark3-studio-*-linux-x86_64.tar.gz` | 需安装 `libwebkit2gtk-4.1-0`；普通用户访问 `/dev/ttyACM*` 请加入 `dialout` 组 |
-| **Windows** | x86_64 | `proxmark3-studio-*-windows-x86_64.zip` | Windows 10/11 自带 WebView2，解压双击 `proxmark3-studio.exe` 即可运行 |
+| **macOS** | Apple Silicon (M1–M4) | `proxmark3-studio-*-macos-arm64.zip` | Unzip and launch `Proxmark3 Studio.app`; if blocked by Gatekeeper, run `xattr -cr "Proxmark3 Studio.app"` |
+| **macOS** | Intel (x86_64) | `proxmark3-studio-*-macos-x86_64.zip` | Same as above |
+| **Linux** | x86_64 | `proxmark3-studio-*-linux-x86_64.tar.gz` | Requires `libwebkit2gtk-4.1-0`; add your user to the `dialout` group for `/dev/ttyACM*` serial access |
+| **Windows** | x86_64 | `proxmark3-studio-*-windows-x86_64.zip` | Uses built-in Windows 10/11 Edge WebView2; unzip and double-click `proxmark3-studio.exe` |
 
 ---
 
-## 功能概览
+## Features
 
-### 1. 桌面双圈工作台与自动设备发现
-- **USB 串口自动识别**：自动检测 Proxmark3 设备（VID `0x9AC4` / PID `0x4B8F`），连接后读取 Ping 延迟、Bootrom/OS 固件版本、BigBuf 容量、FPGA 镜像与能力位图。
-- **交互式双频 PCB 舞台**：直接点击左侧方形 13.56 MHz 高频线圈或右侧圆形 125 kHz 低频线圈发起定向读卡；捕获后对应线圈高亮，板下停靠卡片铭牌并在右侧展开上下文操作面板。
+### 1. Dual-Coil Workbench & Auto-Discovery
+- **Automatic USB CDC Detection**: Automatically identifies Proxmark3 devices (VID `0x9AC4` / PID `0x4B8F`) and fetches Ping latency, Bootrom/OS version, BigBuf capacity, FPGA bitstreams, and firmware capability flags on connect.
+- **Interactive Dual-Band PCB Stage**: Click the left square **13.56 MHz HF** coil or right circular **125 kHz LF** coil to trigger targeted card reads; the active coil highlights while a docked card nameplate and contextual right-hand inspector surface actions immediately.
 
-### 2. 天线调谐与硬件诊断 (`hw tune`)
-- **快速测压与全面扫频**：支持 3 步快速测压与 `50–220 kHz` 全面扫频，实时输出 LF 125 kHz、LF 134.2 kHz、HF 13.56 MHz 峰峰值电压与估算品质因数 $Q$。
-- **交互式频响曲线**：Retina Canvas 渲染扫频响应，自动标注实测谐振峰以及 125 kHz / 134.2 kHz 基准线，悬停读取精确频点电压。
-- **射频与电源控制**：支持 `hw status`、Ping 测试、关闭高频射频场（`hf dropfield`）、关闭 FPGA、中断循环与硬件重启。
+### 2. Antenna Tuning & Hardware Diagnostics (`hw tune`)
+- **Quick Voltage & Full Sweep**: Supports fast 3-step LF/HF voltage measurement as well as full `50–220 kHz` antenna sweeps, reporting LF 125 kHz, LF 134.2 kHz, and HF 13.56 MHz peak-to-peak voltages along with estimated quality factor $Q$.
+- **Interactive Frequency Response Chart**: Retina Canvas plot marking the measured resonance peak alongside 125 kHz and 134.2 kHz reference lines with hover readouts.
+- **RF & Power Controls**: One-click `hw status`, Ping check, HF field drop (`hf dropfield`), FPGA off, loop break, and hardware reset.
 
-### 3. 低频 125 kHz — EM410x / T5577 与示波器
-- **原生 Rust 曼彻斯特解调**：支持 `RF/64`、`RF/32`、`RF/40`、`RF/16`（含反相信号），自动换算 40-bit HEX、10 位十进制（8H10D）与 Wiegand-26（FC / CN）。
-- **EM410x 克隆与模拟**：一键写入 T5577 / Q5 / EM4305 空白卡，支持写入后自动回读校验（一致时盖章 `MATCH · 100%`）以及低频卡模拟。
-- **T5577 块控制**：单块读写、密码唤醒、出厂擦除重置，内置常见 Block 0 配置预设与位字段实时解析。
-- **125 kHz 原始 ADC 示波器**：2 的幂工程刻度，支持滚轮缩放与拖拽平移查看原始采样波形。
+### 3. LF 125 kHz — EM410x / T5577 & Oscilloscope
+- **Native Rust Manchester Demodulator**: Decodes `RF/64`, `RF/32`, `RF/40`, and `RF/16` (including inverted signals), converting directly to 40-bit HEX, 10-digit decimal (`8H10D`), and Wiegand-26 (`FC / CN`).
+- **EM410x Cloning & Simulation**: One-click clone onto T5577 / Q5 / EM4305 blanks with automatic post-write read-back verification (`MATCH · 100%` badge on match) plus live EM410x simulation.
+- **T5577 Block Control**: Single-block read/write, password wakeup, factory wipe/reset, built-in Block 0 presets, and live bit-field decoding.
+- **125 kHz Raw ADC Oscilloscope**: Power-of-two engineering grid ticks with wheel zoom and click-drag panning.
 
-### 4. 高频 13.56 MHz — ISO 14443-A / MIFARE Classic
+### 4. HF 13.56 MHz — ISO 14443-A / MIFARE Classic
 
-![高频 13.56 MHz 视图](docs/hf.png)
+![HF 13.56 MHz View](docs/hf.png)
 
-- **寻卡与 Magic 后门识别**：自动解析 UID、ATQA、SAK、卡片类型与 Magic 后门标志（Gen 1a / Gen 2 / Gen 3 / Gen 4）。
-- **密钥扫描与全卡读写**：内置 46 个常见默认密钥并支持按行输入自定义已知密钥；支持 Gen 1a 后门免密极速读取、16/40 扇区十六进制与 ASCII 编辑器、单块读写及二次确认全卡写入。
-- **多模式改写 UID 与回读校验**：支持 `自动探测 (UID Gen1a / CUID Gen2)`、`CUID / Gen2 (普通认证直写块 0)`、`UID / Gen1a (后门 csetblk)`、`Gen3 (APDU 改写)`，自动计算 BCC 校验位，并在写入后关场重读校验 UID 是否真实生效。
-- **格式互通与 14A 透传**：支持 `.bin` / `.mfd`、`.eml`、`.json` Dump 文件导入导出；内置 ISO 14443-A 原始帧 / APDU 收发器与 UID 模拟。
+- **Card Identification & Magic Detection**: Parses UID, ATQA, SAK, chip family, and Magic backdoor flags (`Gen 1a`, `Gen 2`, `Gen 3`, `Gen 4`).
+- **Key Scanning & Sector Editor**: Built-in 46-key default dictionary plus multi-line custom known-key input, Gen 1a fast dump, 16/40-sector HEX & ASCII editor, single-block read/write, and two-step confirmed full-card write.
+- **Multi-Mode UID Rewrite with Read-Back Verification**: Supports `Auto (UID Gen1a / CUID Gen2)`, `CUID / Gen2 (Direct Block 0 Auth Write)`, `UID / Gen1a (csetblk backdoor)`, and `Gen3 (APDU)`, automatically computing Block 0 BCC and re-reading the card after field drop to verify the UID actually changed.
+- **Dump Formats & Raw 14A Transceiver**: Import/export `.bin` / `.mfd`, `.eml`, and `.json` dumps; send raw ISO 14443-A / APDU frames and simulate 14A UIDs.
 
-### 5. 本地卡片库与控制台
-- **卡片库 (`cards_vault.json`)**：本地持久化保存低频/高频卡片档案，支持保存命名、行内重命名、关键词筛选与一键载入同步。
-- **内置控制台**：支持原生 Rust 命令解释器、分类快捷指令按钮，并可选切换桥接本机已安装的外部 `pm3` CLI。
+### 5. Local Card Vault & Console
+- **Card Vault (`cards_vault.json`)**: Persistent local archive for LF/HF cards with save naming, inline renaming, search filtering, and one-click load & form sync.
+- **Built-in Console**: Native Rust REPL interpreter, categorized quick-command buttons, and an optional external `pm3` CLI bridge mode.
 
 ---
 
-## 技术架构
+## Architecture
 
-| 层级 | 实现 | 说明 |
+| Layer | Implementation | Notes |
 | --- | --- | --- |
-| 桌面宿主 | `tao` + `wry` + `muda` | 纯 Rust 单文件原生窗口，调用系统原生 `WKWebView` 与 macOS 编辑菜单（`Cmd+C/V/X/A/Z`） |
-| 前端界面 | `ui/index.html` | 单文件自包含 HTML/CSS/SVG/Canvas，经 `include_str!` 编译内嵌至二进制，零外部依赖 |
-| 串口协议 | `src/protocol/` | 完整实现 Iceman `v4.18341` `PM3a`/`PM3b` NG、MIX 与 544 字节 OLD 帧收发及 `CMD_WTX` 超时续期 |
-| RFID 编解码 | `src/rfid/` | EM410x 曼彻斯特解调与模拟波形生成、MIFARE Dump 编解码与 Block 0 BCC 构造、T5577 配置解析 |
-| 异步工作线程 | `src/worker.rs` | 独占串口的后台工作线程，通过事件流与前端异步通信并支持中止长耗时操作 |
+| Desktop Host | `tao` + `wry` (+ `muda` on macOS) | Pure-Rust native window using system WebView (`WKWebView` / `WebKitGTK` / `WebView2`) and macOS native Edit menu (`Cmd+C/V/X/A/Z`) |
+| Frontend UI | `ui/index.html` | Self-contained HTML/CSS/SVG/Canvas embedded via `include_str!` with zero runtime CDN or JS framework dependencies |
+| Wire Protocol | `src/protocol/` | Native Iceman `v4.18341` `PM3a`/`PM3b` NG, MIX, and legacy 544-byte OLD framing plus `CMD_WTX` timeout extension |
+| RFID Codecs | `src/rfid/` | EM410x Manchester demodulation & sim waveform synthesis, MIFARE dump/BCC codecs, and T5577 Block 0 decoder |
+| Async Worker | `src/worker.rs` | Dedicated serial-port worker thread communicating via typed event streams with task cancellation |
 
 ```text
 ├── Cargo.toml
+├── .github/workflows/release.yml # Automated macOS / Linux / Windows CI & GitHub Releases
 ├── src/
-│   ├── main.rs                  # 原生窗口、WKWebView IPC、文件对话框与本地卡片库持久化
-│   ├── worker.rs                # 后台硬件工作线程与内置 REPL 命令分发
+│   ├── main.rs                   # Native window, WebView IPC, file dialogs, and card vault persistence
+│   ├── worker.rs                 # Background hardware worker thread and native REPL dispatcher
 │   ├── protocol/
-│   │   ├── mod.rs               # PM3a/PM3b/OLD 帧编码与命令常量定义
-│   │   ├── transport.rs         # USB 串口发现、双协议接收器与调试日志流
-│   │   └── commands.rs          # 强类型硬件指令封装与实机冒烟测试
+│   │   ├── mod.rs                # PM3a/PM3b/OLD frame codecs and firmware command constants
+│   │   ├── transport.rs          # USB port discovery, dual-frame receiver, and debug print streaming
+│   │   └── commands.rs           # Typed hardware APIs and live read-only hardware smoke test
 │   └── rfid/
-│       ├── mod.rs               # 十六进制编解码工具
-│       ├── em410x.rs            # EM410x ASK/Manchester 解调与模拟波形生成
-│       ├── mifare.rs            # MIFARE Classic 识别、密钥列表与 .bin/.eml/.json 编解码
-│       └── t55xx.rs             # T5577 Block 0 位字段解析与预设
+│       ├── mod.rs                # Hex parsing and formatting utilities
+│       ├── em410x.rs             # EM410x ASK/Manchester demodulator & simulation waveform builder
+│       ├── mifare.rs             # MIFARE Classic identification, key list, and .bin/.eml/.json codecs
+│       └── t55xx.rs              # T5577 Block 0 bit-field decoder and presets
 ├── ui/
-│   └── index.html               # CoilDesk 单文件前端界面
+│   └── index.html                # Single-file CoilDesk frontend
 └── docs/
-    ├── bench.png                # 工作台界面预览
-    └── hf.png                   # 高频操作界面预览
+    ├── bench.png                 # Workbench preview
+    └── hf.png                    # HF 13.56 MHz view preview
 ```
 
 ---
 
-## 快速开始
+## Getting Started
 
-### 环境要求
-- **操作系统**：macOS 11+ / Linux (Ubuntu 22.04+ 等，编译需 `libwebkit2gtk-4.1-dev libgtk-3-dev libudev-dev pkg-config`) / Windows 10–11 (MSVC + Edge WebView2)
-- **工具链**：Rust Stable（1.80+）
-- **硬件**：Proxmark3 Easy（Iceman / RRG `v4.x` 固件，实测 `v4.18341`）
+### Prerequisites
+- **OS**: macOS 11+ / Linux (Ubuntu 22.04+ or similar; building requires `libwebkit2gtk-4.1-dev libgtk-3-dev libudev-dev pkg-config`) / Windows 10–11 (MSVC + Edge WebView2)
+- **Toolchain**: Rust Stable (`1.80+`)
+- **Hardware**: Proxmark3 Easy running Iceman / RRG `v4.x` firmware (tested on `v4.18341`)
 
-### 编译与运行
+### Build & Run from Source
 
 ```bash
-# 克隆仓库
+# Clone the repository
 git clone https://github.com/zxfccmm4/proxmark3-studio.git
 cd proxmark3-studio
 
-# Release 编译并运行（编译产物约 3 MB）
+# Build and run in Release mode (~1–3 MB native binary)
 cargo run --release
 ```
 
-或直接运行编译产物：
+Or launch the compiled binary directly:
 
 ```bash
 ./target/release/proxmark3-studio
 ```
 
-### 运行测试
+### Running Tests
 
 ```bash
-# 运行离线单元测试（EM410x 解调、MIFARE .bin/.eml 编解码）
+# Run offline unit tests (EM410x demodulation, MIFARE .bin/.eml round-trip)
 cargo test
 
-# 连接 Proxmark3 Easy 后运行只读实机硬件冒烟测试（Ping / 测压 / 调谐 / ADC 采样）
+# With a Proxmark3 Easy connected, run the read-only live hardware smoke test (Ping / Voltages / Tune / ADC)
 cargo test live_hardware_smoke_test -- --ignored --nocapture
 ```
 
 ---
 
-## Proxmark3 Easy 天线放置说明
+## Proxmark3 Easy Antenna Placement
 
-- **左侧方形主板区（HF 13.56 MHz）**：MIFARE Classic IC 卡、ISO 14443-A 卡片、UID / CUID / FUID / Gen3 空白卡
-- **右侧圆形线圈区（LF 125 kHz）**：EM410x ID 卡、T5577 / Q5 / EM4305 低频空白卡
+- **Left Square PCB Area (HF 13.56 MHz)**: MIFARE Classic IC cards, ISO 14443-A cards, UID / CUID / FUID / Gen3 blanks
+- **Right Circular Coil Area (LF 125 kHz)**: EM410x ID cards, T5577 / Q5 / EM4305 blanks
 
 ---
 
-## 数据隐私与合规声明
+## Privacy & Authorized Use
 
-- 本地卡片档案 `cards_vault.json` 以及导出的 `.bin` / `.mfd` / `.eml` / `.dmp` 文件均已加入 `.gitignore`，仅保存在本机工作目录，不会上传至任何服务器。
-- 本工具仅用于**合法授权的 RFID 硬件学习、设备调试、个人卡片备份与安全研究**，请遵守所在地区法律法规，切勿用于未经授权的门禁或卡片复制。
+- Local card vaults (`cards_vault.json`) and exported `.bin` / `.mfd` / `.eml` / `.dmp` files are gitignored and stored strictly on your local machine (in your OS app data directory by default, or in the working directory if an existing vault file is present).
+- This software is intended strictly for **authorized RFID hardware learning, device diagnostics, personal card backup, and legitimate security research**. Always comply with applicable laws and never duplicate cards without explicit authorization.
 
-## 致谢
+## Acknowledgements
 
-- [RfidResearchGroup/proxmark3](https://github.com/RfidResearchGroup/proxmark3) — Iceman 固件与通信协议规范
-- [XMTongXie/proxmark3](https://github.com/XMTongXie/proxmark3) — 门禁卡操作流程与功能参考
+- [RfidResearchGroup/proxmark3](https://github.com/RfidResearchGroup/proxmark3) — Iceman firmware and USB protocol specification
+- [XMTongXie/proxmark3](https://github.com/XMTongXie/proxmark3) — Practical door-card workflow and feature reference
