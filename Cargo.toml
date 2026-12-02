@@ -1,0 +1,19 @@
+[package]
+name = "proxmark3-studio"
+version = "0.2.0"
+edition = "2021"
+description = "CoilDesk — Native Rust Desktop Studio for Proxmark3 Easy (Iceman / RRG PM3a protocol)"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+muda = "0.22"
+serialport = "4.7"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"

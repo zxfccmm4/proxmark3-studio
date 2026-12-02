@@ -1,0 +1,29 @@
+# Rust build artifacts
+/target/
+
+# Local card vault & RFID dumps (NEVER commit personal card data or keys)
+cards_vault.json
+*.bin
+*.mfd
+*.eml
+*.dmp
+*_dump.json
+*_keys.json
+*_keys.dic
+*.keys
+
+# Design / scratch workspace
+.oil-ui/
+
+# Environment, secrets, logs
+.env
+.env.*
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,4320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Proxmark3 Studio — CoilDesk</title>
+<style>
+  :root {
+    --bg-bar: #EAE8E2;
+    --bg-panel: #E9E7E1;
+    --bg-stage: #F6F5F1;
+    --bg-surface: #FFFFFF;
+    --bg-recess: #F0EEE8;
+    --bg-pill: #DDDAD2;
+    --bg-active: #171817;
+    --bg-pcb: #141514;
+    --bg-term: #161817;
+
+    --border: #D5D2CA;
+    --border-soft: #E3E0D8;
+    --border-strong: #B6B2A7;
+
+    --ink: #181918;
+    --ink-2: #525551;
+    --ink-3: #686B66;
+    --ink-inv: #F6F5F1;
+
+    --gold: #8F723B;
+    --gold-hover: #795F2E;
+    --gold-trace: #C6A66C;
+    --gold-soft: rgba(143, 114, 59, 0.11);
+    --gold-ring: rgba(143, 114, 59, 0.28);
+
+    --ok: #217A4B;
+    --ok-soft: rgba(33, 122, 75, 0.11);
+    --warn: #9E6312;
+    --warn-soft: rgba(158, 99, 18, 0.11);
+    --err: #B8332E;
+    --err-soft: rgba(184, 51, 46, 0.10);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-stage);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  input, textarea, select, .selectable, .mono-copy {
+    user-select: text;
+  }
+
+  /* ================= UNIFIED CUSTOM INSTRUMENT CONTROLS ================= */
+  input[type="checkbox"].inst-chk {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-surface);
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 140ms var(--ease), border-color 140ms var(--ease);
+  }
+
+  input[type="checkbox"].inst-chk:hover {
+    border-color: var(--ink);
+  }
+
+  input[type="checkbox"].inst-chk:checked {
+    background: var(--bg-active);
+    border-color: var(--bg-active);
+  }
+
+  input[type="checkbox"].inst-chk:checked::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.2 6.3L4.8 8.9L9.8 3.3' stroke='%23F6F5F1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+
+  input[type="radio"].inst-radio {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-surface);
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease);
+  }
+
+  input[type="radio"].inst-radio:checked {
+    border-color: var(--bg-active);
+  }
+
+  input[type="radio"].inst-radio:checked::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bg-active);
+  }
+
+  .chk-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ================= TOP BAR (48px) ================= */
+  .topbar {
+    height: 48px;
+    flex: 0 0 48px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) auto minmax(220px, 1fr);
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--bg-pcb);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1080px) {
+    .brand-sub { display: none; }
+  }
+
+  /* Segmented Nav with Sliding Indicator */
+  .seg-nav {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-pill);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .seg-slider {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    background: var(--bg-active);
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .seg-slider.animated {
+    transition: transform 220ms var(--ease), width 220ms var(--ease);
+  }
+
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 180ms var(--ease);
+  }
+
+  .seg-btn:hover { color: var(--ink); }
+
+  .seg-btn.active {
+    color: var(--ink-inv);
+    background: var(--bg-active);
+  }
+
+  .seg-nav.sliding .seg-btn.active {
+    background: transparent;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .conn-cluster {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    height: 28px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .conn-port-part {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px 0 9px;
+    height: 100%;
+  }
+
+  .conn-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .conn-act {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    height: 100%;
+    padding: 0 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 140ms var(--ease), color 140ms var(--ease);
+  }
+
+  .conn-act:hover:not(:disabled) {
+    background: rgba(24, 25, 24, 0.06);
+    color: var(--ink);
+  }
+
+  .conn-act:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    flex-shrink: 0;
+  }
+
+  .led.ok { background: var(--ok); }
+  .led.busy { background: var(--gold); animation: pulseDot 1.1s ease-in-out infinite; }
+  .led.err { background: var(--err); }
+
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .port-select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+  }
+
+  @media (max-width: 1080px) {
+    .port-select { max-width: 96px; }
+    .seg-btn { padding: 5px 11px; font-size: 12px; }
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.62);
+    color: var(--ink-2);
+    height: 28px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 140ms var(--ease), color 140ms var(--ease), transform 90ms var(--ease);
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    background: var(--bg-surface);
+    color: var(--ink);
+  }
+
+  .icon-btn:active:not(:disabled) { transform: translateY(1px); }
+  .icon-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .icon-btn.compact {
+    border: none;
+    background: transparent;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 11.5px;
+  }
+
+  .icon-btn.compact:hover:not(:disabled) { background: rgba(24, 25, 24, 0.08); }
+
+  /* ================= ACTIVE SIM BANNER ================= */
+  .sim-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 18px;
+    background: #F6E6E5;
+    border-bottom: 1px solid #E2B8B5;
+    color: #7D1E1A;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .sim-banner.show { display: flex; }
+
+  /* ================= WORKSPACE ================= */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .view {
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  .view.active { display: flex; }
+
+  /* ================= VIEW 1: WORKBENCH (COILDESK HERO) ================= */
+  .bench-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 364px;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 1080px) {
+    .bench-layout { grid-template-columns: minmax(0, 1fr) 330px; }
+  }
+
+  .bench-stage {
+    background: var(--bg-stage);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 34px 22px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 26px;
+  }
+
+  .stage-hint {
+    font-size: 12px;
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .stage-hint-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold-trace);
+  }
+
+  .stage-hint-dot.live { background: var(--ok); }
+
+  .stage-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 6px 0;
+  }
+
+  .pcb-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 556px;
+    animation: stageEnter 260ms var(--ease) both;
+  }
+
+  @keyframes stageEnter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pcb-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 18px 38px rgba(20, 21, 19, 0.21)) drop-shadow(0 3px 9px rgba(20, 21, 19, 0.11));
+  }
+
+  .coil-zone {
+    cursor: pointer;
+    transition: opacity 220ms var(--ease);
+  }
+
+  .coil-hover-ring, .coil-active-glow {
+    opacity: 0;
+    transition: opacity 220ms var(--ease);
+  }
+
+  .coil-zone:hover .coil-hover-ring { opacity: 1; }
+
+  /* Clear left-HF vs right-LF spatial activation (unmistakable even at 480px thumbnail!) */
+  .pcb-wrap.active-hf #coilLfZone { opacity: 0.30; }
+  .pcb-wrap.active-hf .coil-active-glow-hf { opacity: 1; }
+  .pcb-wrap.active-lf #coilHfZone { opacity: 0.30; }
+  .pcb-wrap.active-lf .coil-active-glow-lf { opacity: 1; }
+
+  .coil-sweep {
+    opacity: 0;
+    stroke-dasharray: 46 460;
+    stroke-dashoffset: 0;
+    transition: opacity 180ms var(--ease);
+  }
+
+  .pcb-wrap.scan-hf .coil-sweep-hf,
+  .pcb-wrap.scan-both .coil-sweep-hf {
+    opacity: 1;
+    animation: traceSweep 1.15s linear infinite;
+  }
+
+  .pcb-wrap.scan-lf .coil-sweep-lf,
+  .pcb-wrap.scan-both .coil-sweep-lf {
+    opacity: 1;
+    animation: traceSweep 1.15s linear infinite;
+  }
+
+  @keyframes traceSweep {
+    from { stroke-dashoffset: 506; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Docked Card Nameplate BELOW PCB (never covers bottom PCB components!) */
+  .plate-dock {
+    width: 100%;
+    max-width: 556px;
+    min-height: 46px;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .plate-dock.dock-hf { justify-content: flex-start; padding-left: 18px; }
+  .plate-dock.dock-lf { justify-content: flex-end; padding-right: 18px; }
+
+  .card-plate {
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 8px 14px;
+    box-shadow: 0 6px 18px rgba(20, 21, 19, 0.08);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+  }
+
+  .card-plate.show {
+    display: inline-flex;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .plate-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--bg-active);
+    color: var(--ink-inv);
+  }
+
+  .plate-id {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+  }
+
+  .plate-meta {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .match-stamp {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ok);
+    border: 1px solid var(--ok);
+    background: var(--ok-soft);
+    border-radius: 4px;
+    padding: 1px 6px;
+  }
+
+  .offline-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-bar);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  /* Bottom 4-Metric Hairline Telemetry Strip (authoritative single place for voltages on Bench) */
+  .telemetry-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+    animation: stageEnter 260ms var(--ease) 55ms both;
+  }
+
+  .metric-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 10px;
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 140ms var(--ease);
+    border-radius: 4px;
+  }
+
+  .metric-cell:last-child { border-right: none; }
+  .metric-cell:hover { background: rgba(24, 25, 24, 0.035); }
+
+  .metric-label { font-size: 12px; color: var(--ink-2); }
+
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .metric-val .unit { font-size: 13.5px; color: var(--ink-2); margin-left: 2px; }
+  .metric-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
+  /* ================= RIGHT CONTEXT INSPECTOR ================= */
+  .inspector {
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .inspector-head {
+    padding: 15px 22px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .inspector-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    letter-spacing: 0.02em;
+  }
+
+  .inspector-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 22px 14px;
+  }
+
+  .prop-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .prop-left { min-width: 0; }
+  .prop-label { font-size: 11.5px; color: var(--ink-2); margin-bottom: 2px; }
+
+  .prop-value {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink);
+    word-break: break-all;
+  }
+
+  .prop-value.mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+
+  /* Static non-clickable tag (borderless, unmistakably different from action button) */
+  .static-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    background: rgba(24, 25, 24, 0.065);
+    border-radius: 4px;
+    padding: 2px 7px;
+    flex-shrink: 0;
+  }
+
+  .prop-action {
+    font-size: 11.5px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 9px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 140ms var(--ease), border-color 140ms var(--ease);
+  }
+
+  .prop-action:hover:not(:disabled) {
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+  }
+
+  .prop-action:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .toggle-label { font-size: 13px; color: var(--ink); }
+
+  /* Quick recent cards inside idle inspector (removes blank vertical void) */
+  .insp-section-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin: 14px 0 6px;
+  }
+
+  .mini-vault-row {
+    width: 100%;
+    text-align: left;
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.56);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 140ms var(--ease), border-color 140ms var(--ease);
+  }
+
+  .mini-vault-row:hover {
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+  }
+
+  /* macOS Switch */
+  .switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .switch input { opacity: 0; width: 0; height: 0; }
+
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    background: #CECBC2;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 180ms var(--ease);
+  }
+
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 2px;
+    top: 2px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 180ms var(--ease);
+  }
+
+  .switch input:checked + .switch-track { background: var(--bg-active); }
+  .switch input:checked + .switch-track::after { transform: translateX(16px); }
+
+  /* Inline Alert */
+  .inline-alert {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .inline-alert.err { background: var(--err-soft); border: 1px solid rgba(184, 51, 46, 0.28); color: #821D19; }
+  .inline-alert.ok { background: var(--ok-soft); border: 1px solid rgba(33, 122, 75, 0.28); color: #165232; }
+  .inline-alert.warn { background: var(--warn-soft); border: 1px solid rgba(158, 99, 18, 0.28); color: #70440A; }
+  .inline-alert.info { background: rgba(24, 25, 24, 0.055); border: 1px solid var(--border); color: var(--ink); }
+
+  .inspector-foot {
+    padding: 13px 22px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ================= UNIFIED BUTTONS & INPUTS ================= */
+  .btn-primary {
+    appearance: none;
+    border: none;
+    background: var(--gold);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    height: 39px;
+    padding: 0 18px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition: background 140ms var(--ease), transform 90ms var(--ease);
+  }
+
+  .btn-primary:hover:not(:disabled) { background: var(--gold-hover); }
+  .btn-primary:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary.sm { height: 32px; font-size: 12.5px; padding: 0 14px; }
+
+  .btn-secondary {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 90ms var(--ease);
+  }
+
+  .btn-secondary:hover:not(:disabled) { background: var(--bg-surface); border-color: var(--border-strong); }
+  .btn-secondary:active:not(:disabled) { transform: translateY(1px); }
+  .btn-secondary:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn-danger {
+    appearance: none;
+    border: 1px solid rgba(184, 51, 46, 0.35);
+    background: rgba(184, 51, 46, 0.07);
+    color: var(--err);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 140ms var(--ease), color 140ms var(--ease), transform 90ms var(--ease);
+  }
+
+  .btn-danger:hover:not(:disabled) { background: var(--err); color: #FFFFFF; }
+  .btn-danger:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn-link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+  }
+
+  .field-input, .field-select, .field-textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
+
+  .field-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23525551' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    cursor: pointer;
+  }
+
+  .field-textarea { resize: none; }
+  .field-input.mono, .field-textarea.mono { font-family: var(--font-mono); }
+
+  .field-input:focus, .field-select:focus, .field-textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px var(--gold-ring);
+  }
+
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-group label { font-size: 11.5px; color: var(--ink-2); font-weight: 500; }
+
+  /* ================= UNBOXED ARCHITECTURAL SUB-VIEWS ================= */
+  .page-scroll {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    background: var(--bg-stage);
+  }
+
+  .band {
+    padding: 16px 26px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .band.recess { background: var(--bg-recess); }
+  .band.paper { background: var(--bg-surface); }
+  .band:last-child { border-bottom: none; }
+
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .page-title {
+    font-size: 16.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .page-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+
+  .actions-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .section-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .split-left {
+    border-right: 1px solid var(--border);
+    padding-right: 20px;
+  }
+
+  @media (max-width: 1020px) {
+    .grid-2.stack-narrow { grid-template-columns: 1fr; gap: 14px; }
+    .split-left {
+      border-right: none;
+      padding-right: 0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+  }
+
+  /* Flush Hairline KPI Row */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .kpi-item {
+    padding: 13px 20px;
+    border-right: 1px solid var(--border-soft);
+  }
+
+  .kpi-item:last-child { border-right: none; }
+  .kpi-k { font-size: 11.5px; color: var(--ink-2); margin-bottom: 3px; }
+
+  .kpi-v {
+    font-family: var(--font-mono);
+    font-size: 19.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .kpi-note { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+  .kpi-note.ok { color: var(--ok); }
+  .kpi-note.warn { color: var(--warn); }
+
+  /* Seamless Instrument Canvas Stage (no nested white box!) */
+  .chart-stage {
+    position: relative;
+    width: 100%;
+    height: 232px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .chart-stage canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .chart-readout {
+    position: absolute;
+    top: 9px;
+    right: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 120ms var(--ease);
+  }
+
+  .chart-readout.visible { opacity: 1; }
+
+  /* Frameless Spec Ledger */
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .spec-table td {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: top;
+  }
+
+  .spec-table tr:last-child td { border-bottom: none; }
+  .spec-table td:first-child { width: 108px; color: var(--ink-2); }
+  .spec-table td:last-child { font-family: var(--font-mono); color: var(--ink); word-break: normal; overflow-wrap: anywhere; }
+
+  .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    background: rgba(24, 25, 24, 0.055);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+
+  .chip.gold {
+    color: var(--gold-hover);
+    background: var(--gold-soft);
+  }
+
+  /* Collapsible Deck */
+  details.deck > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  details.deck > summary::-webkit-details-marker { display: none; }
+  details.deck[open] > summary { margin-bottom: 12px; }
+
+  /* HF Current Card Readout Strip */
+  .card-summary-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius-sm);
+    margin-top: 10px;
+    font-size: 12.5px;
+  }
+
+  .card-summary-strip.empty {
+    border-left-color: var(--border-strong);
+    color: var(--ink-2);
+  }
+
+  /* HF Sector Pills & HEX Table */
+  .sector-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+
+  .sector-pill {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .sector-pill.has-key { color: var(--ok); border-color: rgba(33, 122, 75, 0.38); }
+  .sector-pill.selected { background: var(--bg-active); color: var(--ink-inv); border-color: var(--bg-active); }
+
+  .hex-scroll {
+    max-height: 230px;
+    overflow-y: auto;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .hex-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .hex-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-panel);
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hex-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+
+  .hex-table tr:hover td { background: #F4F2ED; }
+  .hex-table tr.editing-row td { background: var(--gold-soft); }
+
+  .hex-ka { color: #1E5C8A; font-weight: 600; }
+  .hex-ac { color: var(--gold-hover); font-weight: 600; }
+  .hex-kb { color: var(--ok); font-weight: 600; }
+  .hex-mfr { color: var(--gold-hover); font-weight: 600; }
+  .hex-muted { color: var(--ink-3); }
+
+  /* Vault Ledger (Constrained Ergonomic Width) */
+  .vault-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 26px 28px;
+  }
+
+  .vault-list-frame {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .vault-row {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .vault-row:last-child { border-bottom: none; }
+  .vault-row:hover { background: #FAF9F6; }
+
+  /* Console View */
+  .console-layout {
+    display: grid;
+    grid-template-columns: 262px minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+  }
+
+  .console-side {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  .cmd-group { margin-bottom: 15px; }
+
+  .cmd-group-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  .cmd-btn {
+    width: 100%;
+    text-align: left;
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 12.5px;
+    margin-bottom: 2px;
+  }
+
+  .cmd-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.72); border-color: var(--border); }
+  .cmd-btn:disabled { opacity: 0.68; color: var(--ink-2); cursor: not-allowed; }
+  .cmd-code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
+  .console-main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--bg-stage);
+    padding: 16px 20px;
+    gap: 10px;
+  }
+
+  .term-box {
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-term);
+    color: #E6E8E4;
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .log-line { white-space: pre-wrap; word-break: break-all; }
+  .log-ts { color: #868C88; margin-right: 8px; }
+  .log-info { color: #E6E8E4; }
+  .log-success { color: #67C58F; }
+  .log-warn { color: #E2B05E; }
+  .log-error { color: #F07B76; }
+  .log-device { color: #B4D3E5; }
+  .log-command { color: #D7B87E; font-weight: 600; }
+
+  .prompt-row { display: flex; align-items: center; gap: 8px; }
+
+  /* ================= BOTTOM STATUS BAR (28px) ================= */
+  .statusbar {
+    height: 28px;
+    flex: 0 0 28px;
+    background: var(--bg-bar);
+    border-top: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+
+  .status-left { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+  .status-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status-right { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+
+  .progress-mini { width: 110px; height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; flex-shrink: 0; }
+  .progress-fill { height: 100%; background: var(--gold); width: 0%; transition: width 150ms var(--ease); }
+
+  /* Inline Save Name Bar & Confirm Bar */
+  .inline-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    background: var(--bg-stage);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    flex-wrap: wrap;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--bg-active);
+    color: var(--ink-inv);
+    font-size: 12.5px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    z-index: 99;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= TOP BAR ================= -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="2" width="12" height="12" rx="2" stroke="#C6A66C" stroke-width="1.4"/>
+          <circle cx="8" cy="8" r="3" stroke="#C6A66C" stroke-width="1.3"/>
+        </svg>
+      </div>
+      <span class="brand-name">Proxmark3</span>
+      <span class="brand-sub">CoilDesk</span>
+    </div>
+
+    <nav class="seg-nav" id="segNav" aria-label="功能视图">
+      <div class="seg-slider" id="segSlider"></div>
+      <button class="seg-btn active" data-tab="bench">工作台</button>
+      <button class="seg-btn" data-tab="tune">调谐</button>
+      <button class="seg-btn" data-tab="lf">低频</button>
+      <button class="seg-btn" data-tab="hf">高频</button>
+      <button class="seg-btn" data-tab="vault">卡片库</button>
+      <button class="seg-btn" data-tab="console">控制台</button>
+    </nav>
+
+    <div class="top-right">
+      <div class="conn-cluster">
+        <div class="conn-port-part">
+          <span class="led" id="topLed"></span>
+          <select class="port-select" id="portSelect" aria-label="选择串口"></select>
+        </div>
+        <span class="conn-sep"></span>
+        <button class="conn-act" id="btnScanPorts" title="重新扫描串口">刷新</button>
+        <span class="conn-sep"></span>
+        <button class="conn-act" id="btnToggleConn" title="连接或断开设备">连接</button>
+      </div>
+      <button class="icon-btn" id="btnDropField" title="关闭高频射频场 (hf dropfield)">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 2v5M4.5 4.2a5.5 5.5 0 1 0 7 0"/>
+        </svg>
+        <span>断场</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= ACTIVE SIMULATION BANNER ================= -->
+  <div class="sim-banner" id="simBanner">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="led err"></span>
+      <span id="simBannerText">正在模拟卡片...</span>
+    </div>
+    <button class="btn-danger" id="btnStopSim" style="height:26px;font-size:12px;">停止模拟</button>
+  </div>
+
+  <!-- ================= MAIN WORKSPACE ================= -->
+  <main class="workspace">
+
+    <!-- ===== VIEW 1: WORKBENCH (COILDESK HERO) ===== -->
+    <section class="view active" id="view-bench">
+      <div class="bench-layout">
+        <div class="bench-stage">
+          <div class="stage-header">
+            <div class="stage-hint">
+              <span class="stage-hint-dot" id="stageHintDot"></span>
+              <span id="stageGuideText">点击左侧方形高频线圈或右侧圆形低频线圈可定向读卡</span>
+            </div>
+            <button class="icon-btn" id="btnQuickTune" style="height:26px;">快速测压</button>
+          </div>
+
+          <div class="stage-center">
+            <div class="pcb-wrap" id="pcbWrap">
+              <svg class="pcb-svg" viewBox="0 0 568 348" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Proxmark3 Easy 双天线电路板">
+                <defs>
+                  <linearGradient id="pcbBody" x1="12" y1="8" x2="556" y2="340" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1C1D1C"/>
+                    <stop offset="50%" stop-color="#141514"/>
+                    <stop offset="100%" stop-color="#101110"/>
+                  </linearGradient>
+                  <linearGradient id="goldTrace" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#DFC48E"/>
+                    <stop offset="55%" stop-color="#BA975A"/>
+                    <stop offset="100%" stop-color="#94743B"/>
+                  </linearGradient>
+                  <linearGradient id="goldActive" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#F6DFAC"/>
+                    <stop offset="100%" stop-color="#C89E53"/>
+                  </linearGradient>
+                  <linearGradient id="usbMetal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#9A9D99"/>
+                    <stop offset="50%" stop-color="#C8CBC7"/>
+                    <stop offset="100%" stop-color="#6B6E6A"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Left-edge Metallic USB Connector Flange -->
+                <rect x="2" y="142" width="14" height="40" rx="3" fill="url(#usbMetal)" stroke="#474A46" stroke-width="1"/>
+                <line x1="6" y1="150" x2="6" y2="174" stroke="#5D605C" stroke-width="1"/>
+
+                <!-- Matte Black FR-4 PCB Substrate -->
+                <rect x="12" y="8" width="544" height="332" rx="16" fill="url(#pcbBody)" stroke="#2C2E2B" stroke-width="1.2"/>
+                <rect x="18" y="14" width="532" height="320" rx="12" stroke="#222422" stroke-width="0.75"/>
+
+                <!-- Subtle Internal Routing Bus Traces & Copper Vias -->
+                <g stroke="#292B28" stroke-width="1.1" stroke-linecap="round">
+                  <path d="M248 118 H266 M248 126 H266 M248 134 H266"/>
+                  <path d="M302 122 H316 L324 130"/>
+                  <path d="M284 144 V162 M284 190 V214"/>
+                  <path d="M224 274 V290 M236 274 V290 M248 274 V290"/>
+                  <path d="M342 260 L328 274 H304 V292"/>
+                  <path d="M24 156 H42 M24 168 H42"/>
+                </g>
+                <g fill="#6D5A35">
+                  <circle cx="256" cy="96" r="1.8"/><circle cx="312" cy="96" r="1.8"/>
+                  <circle cx="256" cy="252" r="1.8"/><circle cx="312" cy="252" r="1.8"/>
+                  <circle cx="152" cy="316" r="1.8"/><circle cx="164" cy="316" r="1.8"/>
+                </g>
+
+                <!-- 4 ENIG Gold Plated Mounting Holes -->
+                <g>
+                  <circle cx="32" cy="28" r="8" fill="#2A2B29" stroke="#C6A66C" stroke-width="1.4"/>
+                  <circle cx="32" cy="28" r="4.4" fill="#F6F5F1"/>
+                  <circle cx="536" cy="28" r="8" fill="#2A2B29" stroke="#C6A66C" stroke-width="1.4"/>
+                  <circle cx="536" cy="28" r="4.4" fill="#F6F5F1"/>
+                  <circle cx="32" cy="320" r="8" fill="#2A2B29" stroke="#C6A66C" stroke-width="1.4"/>
+                  <circle cx="32" cy="320" r="4.4" fill="#F6F5F1"/>
+                  <circle cx="536" cy="320" r="8" fill="#2A2B29" stroke="#C6A66C" stroke-width="1.4"/>
+                  <circle cx="536" cy="320" r="4.4" fill="#F6F5F1"/>
+                </g>
+
+                <!-- Top Gold JTAG / Test Pads -->
+                <g>
+                  <rect x="246" y="18" width="76" height="9" rx="2" fill="#222422" stroke="#363936" stroke-width="0.8"/>
+                  <circle cx="259" cy="22.5" r="2.2" fill="#C6A66C"/>
+                  <circle cx="271" cy="22.5" r="2.2" fill="#C6A66C"/>
+                  <circle cx="283" cy="22.5" r="2.2" fill="#C6A66C"/>
+                  <circle cx="295" cy="22.5" r="2.2" fill="#C6A66C"/>
+                  <circle cx="307" cy="22.5" r="2.2" fill="#C6A66C"/>
+                </g>
+
+                <!-- Silkscreen Board Identity -->
+                <text x="58" y="32" fill="#818480" font-family="SF Mono, monospace" font-size="9.5" letter-spacing="0.08em">PROXMARK3 EASY · DUAL-BAND</text>
+
+                <!-- 4 Onboard SMD LEDs -->
+                <g transform="translate(424, 23)">
+                  <rect x="0" y="0" width="10" height="5" rx="1.4" id="pcbLedPwr" fill="#3B3E3B"/>
+                  <text x="5" y="13.5" text-anchor="middle" fill="#6F736E" font-family="SF Mono, monospace" font-size="7.5">PWR</text>
+                  <rect x="23" y="0" width="10" height="5" rx="1.4" id="pcbLedTx" fill="#3B3E3B"/>
+                  <text x="28" y="13.5" text-anchor="middle" fill="#6F736E" font-family="SF Mono, monospace" font-size="7.5">TX</text>
+                  <rect x="46" y="0" width="10" height="5" rx="1.4" id="pcbLedRx" fill="#3B3E3B"/>
+                  <text x="51" y="13.5" text-anchor="middle" fill="#6F736E" font-family="SF Mono, monospace" font-size="7.5">RX</text>
+                  <rect x="69" y="0" width="10" height="5" rx="1.4" id="pcbLedRf" fill="#3B3E3B"/>
+                  <text x="74" y="13.5" text-anchor="middle" fill="#6F736E" font-family="SF Mono, monospace" font-size="7.5">RF</text>
+                </g>
+
+                <!-- LEFT ZONE: Rounded-Square 13.56 MHz HF Antenna (with authentic trace lead-outs & vias) -->
+                <g class="coil-zone" id="coilHfZone">
+                  <title>点击定向读取高频 13.56 MHz (ISO14443A / MIFARE)</title>
+                  <rect class="coil-active-glow coil-active-glow-hf" x="42" y="56" width="208" height="208" rx="22" fill="rgba(198,166,108,0.10)" stroke="#DFC48E" stroke-width="1.6"/>
+                  <rect class="coil-hover-ring" x="42" y="56" width="208" height="208" rx="22" fill="rgba(198,166,108,0.06)" stroke="#C6A66C" stroke-width="1" stroke-dasharray="4 4"/>
+                  <!-- 5 concentric turns with realistic lead-out bridge to right matching pads -->
+                  <path d="M246 144 V78 Q246 64 232 64 H68 Q54 64 54 78 V242 Q54 256 68 256 H232 Q246 256 246 242 V176" stroke="url(#goldTrace)" stroke-width="2.1" stroke-linecap="round"/>
+                  <path d="M238 148 V84 Q238 72 226 72 H74 Q62 72 62 84 V236 Q62 248 74 248 H226 Q238 248 238 236 V172" stroke="url(#goldTrace)" stroke-width="1.9" stroke-linecap="round"/>
+                  <rect x="70" y="80" width="160" height="160" rx="11" stroke="url(#goldTrace)" stroke-width="1.7"/>
+                  <rect x="78" y="88" width="144" height="144" rx="9" stroke="url(#goldTrace)" stroke-width="1.55" opacity="0.9"/>
+                  <rect x="86" y="96" width="128" height="128" rx="7" stroke="url(#goldTrace)" stroke-width="1.35" opacity="0.78"/>
+                  <!-- Trace lead-out pads -->
+                  <path d="M246 144 H258 M246 176 H258" stroke="#C6A66C" stroke-width="1.6"/>
+                  <circle cx="258" cy="144" r="2.5" fill="#DFC48E"/><circle cx="258" cy="176" r="2.5" fill="#DFC48E"/>
+                  <!-- Sweep highlight -->
+                  <rect class="coil-sweep coil-sweep-hf" x="62" y="72" width="176" height="176" rx="14" stroke="#FAEAC2" stroke-width="2.6"/>
+
+                  <text x="150" y="154" text-anchor="middle" fill="#EEEDE6" font-family="SF Mono, monospace" font-size="14" font-weight="600">13.56 MHz</text>
+                  <text x="150" y="174" text-anchor="middle" fill="#9A9D98" font-family="PingFang SC, sans-serif" font-size="10.5">方形高频 · IC/UID</text>
+                </g>
+
+                <!-- Center ARM MCU / FPGA / Matching Network -->
+                <g>
+                  <!-- U1 AT91SAM7S QFP IC -->
+                  <rect x="268" y="102" width="32" height="32" rx="2.5" fill="#202220" stroke="#454844" stroke-width="1.1"/>
+                  <circle cx="274" cy="108" r="1.5" fill="#9A9D98"/>
+                  <text x="284" y="121" text-anchor="middle" fill="#6D716C" font-family="SF Mono, monospace" font-size="6.8">U1</text>
+                  <path d="M264 108h4M264 114h4M264 120h4M264 126h4M300 108h4M300 114h4M300 120h4M300 126h4" stroke="#BA975A" stroke-width="1.1"/>
+                  <path d="M275 98v4M281 98v4M287 98v4M293 98v4M275 134v4M281 134v4M287 134v4M293 134v4" stroke="#BA975A" stroke-width="1.1"/>
+
+                  <!-- Matching Capacitors -->
+                  <rect x="276" y="156" width="16" height="7" rx="1" fill="#252725" stroke="#BA975A" stroke-width="0.9"/>
+                  <rect x="276" y="170" width="16" height="7" rx="1" fill="#252725" stroke="#BA975A" stroke-width="0.9"/>
+                  <rect x="276" y="184" width="16" height="7" rx="1" fill="#252725" stroke="#535652" stroke-width="0.9"/>
+
+                  <!-- Physical Tactile Button SW1 -->
+                  <rect x="273" y="214" width="22" height="22" rx="3.5" fill="#242624" stroke="#5A5D58" stroke-width="1.1"/>
+                  <circle cx="284" cy="225" r="5.5" fill="#373A36" stroke="#858983" stroke-width="1"/>
+                  <text x="284" y="248" text-anchor="middle" fill="#70736E" font-family="SF Mono, monospace" font-size="7.5">SW1</text>
+                </g>
+
+                <!-- RIGHT ZONE: Circular 125 kHz LF Coil (with trace lead-outs & solder pads) -->
+                <g class="coil-zone" id="coilLfZone">
+                  <title>点击定向读取低频 125 kHz (EM410x / T5577)</title>
+                  <circle class="coil-active-glow coil-active-glow-lf" cx="418" cy="160" r="104" fill="rgba(198,166,108,0.10)" stroke="#DFC48E" stroke-width="1.6"/>
+                  <circle class="coil-hover-ring" cx="418" cy="160" r="104" fill="rgba(198,166,108,0.06)" stroke="#C6A66C" stroke-width="1" stroke-dasharray="4 4"/>
+                  <!-- 6 concentric circular ENIG copper turns -->
+                  <circle cx="418" cy="160" r="96" stroke="url(#goldTrace)" stroke-width="2.1"/>
+                  <circle cx="418" cy="160" r="89" stroke="url(#goldTrace)" stroke-width="1.9"/>
+                  <circle cx="418" cy="160" r="82" stroke="url(#goldTrace)" stroke-width="1.75"/>
+                  <circle cx="418" cy="160" r="75" stroke="url(#goldTrace)" stroke-width="1.6"/>
+                  <circle cx="418" cy="160" r="68" stroke="url(#goldTrace)" stroke-width="1.45" opacity="0.9"/>
+                  <circle cx="418" cy="160" r="61" stroke="url(#goldTrace)" stroke-width="1.3" opacity="0.78"/>
+                  <!-- Lead-out solder pads to center -->
+                  <path d="M310 148 H323 M310 172 H323" stroke="#C6A66C" stroke-width="1.6"/>
+                  <circle cx="310" cy="148" r="2.5" fill="#DFC48E"/><circle cx="310" cy="172" r="2.5" fill="#DFC48E"/>
+                  <!-- Sweep highlight -->
+                  <circle class="coil-sweep coil-sweep-lf" cx="418" cy="160" r="82" stroke="#FAEAC2" stroke-width="2.6"/>
+
+                  <text x="418" y="154" text-anchor="middle" fill="#EEEDE6" font-family="SF Mono, monospace" font-size="14" font-weight="600">125 kHz</text>
+                  <text x="418" y="174" text-anchor="middle" fill="#9A9D98" font-family="PingFang SC, sans-serif" font-size="10.5">圆形低频 · ID/T5577</text>
+                </g>
+
+                <!-- Bottom FPGA / Power Regulator SMD Bank + Centered Silkscreen (clear of mounting holes!) -->
+                <g>
+                  <rect x="196" y="286" width="42" height="22" rx="2" fill="#202220" stroke="#454844" stroke-width="1"/>
+                  <text x="217" y="300" text-anchor="middle" fill="#6D716C" font-family="SF Mono, monospace" font-size="6.8">U2 FPGA</text>
+                  <path d="M202 282v4M208 282v4M214 282v4M220 282v4M226 282v4M232 282v4M202 308v4M208 308v4M214 308v4M220 308v4M226 308v4M232 308v4" stroke="#BA975A" stroke-width="1.1"/>
+                  <rect x="256" y="294" width="11" height="6" rx="1" fill="#A7884F"/>
+                  <rect x="272" y="294" width="11" height="6" rx="1" fill="#A7884F"/>
+                  <rect x="292" y="289" width="16" height="16" rx="2" fill="#222422" stroke="#474A46" stroke-width="0.9"/>
+                  <rect x="318" y="294" width="12" height="6" rx="1" fill="#6D706C"/>
+                  <text x="418" y="322" text-anchor="middle" fill="#7C807B" font-family="SF Mono, monospace" font-size="9" letter-spacing="0.06em" id="pcbFwSilk">ICEMAN v4.18341</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Docked Nameplate BELOW PCB (spatially aligned under HF left or LF right, never overlaps SMD chips!) -->
+            <div class="plate-dock" id="plateDock">
+              <div class="card-plate" id="cardPlate">
+                <span class="plate-tag" id="plateTag">HF</span>
+                <span class="plate-id mono-copy" id="plateId">--</span>
+                <span class="plate-meta" id="plateMeta">--</span>
+                <span class="match-stamp" id="plateStamp" style="display:none;">MATCH · 100%</span>
+              </div>
+              <div class="offline-pill" id="offlinePill" style="display:none;">
+                <span>未检测到已连接的 Proxmark3 设备</span>
+                <button class="btn-secondary" id="btnReconnectInline" style="height:24px;font-size:11.5px;">重新扫描并连接</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Authoritative Bottom 4-Metric Hairline Telemetry Strip -->
+          <div class="telemetry-strip">
+            <div class="metric-cell" data-goto="tune">
+              <span class="metric-label">HF 13.56 MHz</span>
+              <span class="metric-val" id="mHfV">--<span class="unit">V</span></span>
+              <span class="metric-sub" id="mHfSub">等待测压</span>
+            </div>
+            <div class="metric-cell" data-goto="tune">
+              <span class="metric-label">LF 125 kHz</span>
+              <span class="metric-val" id="mLf125V">--<span class="unit">V</span></span>
+              <span class="metric-sub" id="mLf125Sub">等待测压</span>
+            </div>
+            <div class="metric-cell" data-goto="tune">
+              <span class="metric-label">LF 134.2 kHz</span>
+              <span class="metric-val" id="mLf134V">--<span class="unit">V</span></span>
+              <span class="metric-sub" id="mLf134Sub">全面调谐获取</span>
+            </div>
+            <div class="metric-cell" data-goto="tune">
+              <span class="metric-label">谐振峰 / Q 值</span>
+              <span class="metric-val" id="mPeakF">--<span class="unit">kHz</span></span>
+              <span class="metric-sub" id="mPeakQ">点击查看曲线</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT CONTEXT INSPECTOR -->
+        <aside class="inspector">
+          <div class="inspector-head">
+            <span class="inspector-title" id="inspectorTitle">设备与读卡配置</span>
+            <button class="icon-btn compact" id="btnResetCardCtx" style="display:none;">返回概览</button>
+          </div>
+          <div class="inspector-body" id="inspectorBody"></div>
+          <div class="inspector-foot" id="inspectorFoot"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 2: ANTENNA TUNING & HARDWARE (Unboxed Architectural Bands) ===== -->
+    <section class="view" id="view-tune">
+      <div class="page-scroll">
+        <div class="band">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">天线调谐与硬件诊断</h1>
+              <div class="page-sub">50–220 kHz 低频扫频响应、谐振品质因数估算与 Proxmark3 固件规格</div>
+            </div>
+            <div class="actions-bar">
+              <button class="btn-secondary" id="btnTunePing">Ping</button>
+              <button class="btn-secondary" id="btnTuneStatus">设备状态</button>
+              <button class="btn-secondary" id="btnTuneQuick">快速测压</button>
+              <button class="btn-primary sm" id="btnTuneFull">全面天线调谐</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-item">
+            <div class="kpi-k">LF 125 kHz 电压</div>
+            <div class="kpi-v" id="tKpiLf125">-- V</div>
+            <div class="kpi-note" id="tNoteLf125">EM410x / T5577</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-k">LF 134.2 kHz 电压</div>
+            <div class="kpi-v" id="tKpiLf134">-- V</div>
+            <div class="kpi-note">动物芯片 / FDX-B</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-k">HF 13.56 MHz 电压</div>
+            <div class="kpi-v" id="tKpiHf">-- V</div>
+            <div class="kpi-note" id="tNoteHf">MIFARE / ISO14443A</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-k">谐振峰值 / Q 值</div>
+            <div class="kpi-v" id="tKpiPeak">--</div>
+            <div class="kpi-note" id="tNoteQ">执行全面调谐计算</div>
+          </div>
+        </div>
+
+        <div class="band recess">
+          <div class="section-head">
+            <span class="section-title">LF 天线频率响应曲线 (50–220 kHz)</span>
+            <span class="page-sub">悬停查看精确频点电压 · 虚线标示 125 kHz 与 134.2 kHz</span>
+          </div>
+          <div class="chart-stage">
+            <canvas id="tuneCanvas"></canvas>
+            <div class="chart-readout" id="tuneReadout"></div>
+          </div>
+        </div>
+
+        <div class="band paper">
+          <div class="grid-2 stack-narrow">
+            <div class="split-left">
+              <div class="section-head">
+                <span class="section-title">固件与芯片规格</span>
+                <button class="btn-secondary" id="btnRefreshVer" style="height:26px;">刷新版本</button>
+              </div>
+              <table class="spec-table">
+                <tbody>
+                  <tr><td>连接串口</td><td id="fwPort">--</td></tr>
+                  <tr><td>OS 固件</td><td id="fwOs">--</td></tr>
+                  <tr><td>Bootrom</td><td id="fwBootrom">--</td></tr>
+                  <tr><td>芯片与镜像</td><td id="fwChip">--</td></tr>
+                  <tr><td>缓存与协议</td><td id="fwBuf">--</td></tr>
+                  <tr><td>FPGA 镜像</td><td id="fwFpga">--</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <div class="section-head">
+                <span class="section-title">固件能力与射频电源控制</span>
+              </div>
+              <div class="chip-list" id="capChips" style="margin-bottom:14px;">
+                <span class="chip">等待连接读取能力位图</span>
+              </div>
+              <div class="actions-bar" style="padding-top:12px;border-top:1px solid var(--border-soft);">
+                <button class="btn-secondary" id="btnHwDrop">关闭高频场</button>
+                <button class="btn-secondary" id="btnHwFpgaOff">关闭 FPGA</button>
+                <button class="btn-secondary" id="btnHwBreak">中断循环</button>
+                <button class="btn-danger" id="btnHwReset">硬件重启</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 3: LF 125 kHz & OSCILLOSCOPE ===== -->
+    <section class="view" id="view-lf">
+      <div class="page-scroll">
+        <div class="band">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">低频 125 kHz — EM410x 与 T5577</h1>
+              <div class="page-sub">圆形低频线圈区 · 曼彻斯特解调、T5577 / Q5 / EM4305 克隆、模拟与原始 ADC 示波</div>
+            </div>
+            <div class="actions-bar">
+              <button class="btn-secondary" id="btnLfWaveOnly">仅采波形</button>
+              <button class="btn-primary sm" id="btnLfReadDemod">读取并解调低频卡</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="band paper">
+          <details class="deck" open>
+            <summary>
+              <span>EM410x 克隆向导与 T5577 块控制</span>
+              <span class="page-sub">收起 / 展开</span>
+            </summary>
+
+            <div class="grid-2 stack-narrow">
+              <!-- Left: EM410x Clone & Sim -->
+              <div class="split-left">
+                <div class="section-title" style="margin-bottom:10px;">EM410x 克隆与模拟</div>
+                <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+                  <div class="field-group">
+                    <label for="lfIdInput">40-bit HEX 卡号 (10 位)</label>
+                    <input id="lfIdInput" class="field-input mono" placeholder="例如 0F0368568B" />
+                  </div>
+                  <div class="field-group">
+                    <label for="lfChipSelect">目标空白卡芯片</label>
+                    <select id="lfChipSelect" class="field-select">
+                      <option value="T55x7">T5577 / T55x7</option>
+                      <option value="Q5">Q5 / T5555</option>
+                      <option value="Em4305">EM4305 / EM4469</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+                  <div class="field-group">
+                    <label for="lfClkSelect">载波时钟频率</label>
+                    <select id="lfClkSelect" class="field-select">
+                      <option value="64">RF/64 (标准)</option>
+                      <option value="32">RF/32</option>
+                      <option value="40">RF/40</option>
+                      <option value="16">RF/16</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>克隆校验选项</label>
+                    <label class="chk-label" style="height:31px;">
+                      <input type="checkbox" class="inst-chk" id="lfVerifyChk" checked /> 写入后自动回读比对
+                    </label>
+                  </div>
+                </div>
+
+                <div id="lfDecodedSummary" style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-2);background:var(--bg-stage);padding:7px 10px;border-radius:6px;margin-bottom:10px;">
+                  等待读卡（将 ID 卡置于圆形线圈并点击右上角「读取并解调低频卡」）
+                </div>
+
+                <div class="actions-bar">
+                  <button class="btn-secondary" id="btnLfClone">写入空白卡</button>
+                  <button class="btn-secondary" id="btnLfSim">模拟该 ID 卡</button>
+                  <button class="btn-secondary" id="btnLfSaveVault">存入卡片库</button>
+                </div>
+                <div id="lfSaveBar" class="inline-bar" style="display:none;">
+                  <input id="lfSaveNameInput" class="field-input" placeholder="输入卡片备注名称..." style="flex:1;min-width:150px;height:28px;" />
+                  <button class="btn-primary sm" id="btnLfSaveConfirm" style="height:28px;">确认保存</button>
+                  <button class="btn-secondary" id="btnLfSaveCancel" style="height:28px;">取消</button>
+                </div>
+                <div id="lfVerifyBox"></div>
+              </div>
+
+              <!-- Right: T5577 Block Editor & Wipe -->
+              <div>
+                <div class="section-title" style="margin-bottom:10px;">T5577 块读写与重置</div>
+                <div style="display:grid;grid-template-columns:80px 1fr 1fr;gap:10px;margin-bottom:10px;">
+                  <div class="field-group">
+                    <label for="t55Blk">块号 (0–7)</label>
+                    <input id="t55Blk" type="number" min="0" max="7" value="0" class="field-input mono" />
+                  </div>
+                  <div class="field-group">
+                    <label for="t55Data">32-bit 数据 (HEX)</label>
+                    <input id="t55Data" class="field-input mono" value="00148040" />
+                  </div>
+                  <div class="field-group">
+                    <label for="t55Preset">Block 0 预设</label>
+                    <select id="t55Preset" class="field-select">
+                      <option value="">选择预设配置</option>
+                      <option value="00148040">EM410x 标准 RF/64</option>
+                      <option value="00108040">EM410x 高速 RF/32</option>
+                      <option value="000880E0">T5577 出厂重置</option>
+                      <option value="00107060">HID Prox II FSK2a</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin-bottom:8px;">
+                  <div style="display:flex;align-items:center;gap:12px;height:31px;flex-wrap:wrap;">
+                    <label class="chk-label"><input type="checkbox" class="inst-chk" id="t55Page1" /> Page 1</label>
+                    <label class="chk-label"><input type="checkbox" class="inst-chk" id="t55UsePwd" /> 启用密码</label>
+                    <label class="chk-label"><input type="checkbox" class="inst-chk" id="t55TestMode" /> TestMode</label>
+                    <label class="chk-label"><input type="checkbox" class="inst-chk" id="t55WipeQ5" /> Q5 擦除</label>
+                  </div>
+                  <div class="field-group">
+                    <label for="t55Pwd">密码 (8 位 HEX)</label>
+                    <input id="t55Pwd" class="field-input mono" value="00000000" />
+                  </div>
+                </div>
+
+                <div id="t55DecodeLine" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-hover);background:var(--gold-soft);padding:6px 10px;border-radius:6px;margin-bottom:10px;">
+                  Block 0 解析：Manchester (EM410x) · RF/64 · MaxBlock=2 · 无密码
+                </div>
+
+                <div class="actions-bar">
+                  <button class="btn-secondary" id="btnT55Write">写入当前块</button>
+                  <button class="btn-secondary" id="btnT55Read">读取块波形</button>
+                  <button class="btn-secondary" id="btnT55Wake">密码唤醒</button>
+                  <button class="btn-danger" id="btnT55Wipe">擦除重置</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Recessed Full-Width 125 kHz Oscilloscope -->
+        <div class="band recess">
+          <div class="section-head">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="section-title">125 kHz 低频 ADC 示波器</span>
+              <span class="page-sub" id="oscMeta">滚轮缩放 · 拖拽平移</span>
+            </div>
+            <div class="actions-bar">
+              <select id="lfSamplesSel" class="field-select" style="width:118px;height:28px;padding:2px 24px 2px 8px;">
+                <option value="4096">4,096 点</option>
+                <option value="8192">8,192 点</option>
+                <option value="16384" selected>16,384 点</option>
+                <option value="32768">32,768 点</option>
+              </select>
+              <button class="btn-secondary" id="btnOscReset" style="height:28px;">重置缩放</button>
+            </div>
+          </div>
+          <div class="chart-stage" style="height:282px;">
+            <canvas id="oscCanvas"></canvas>
+            <div class="chart-readout" id="oscReadout"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 4: HF 13.56 MHz / MIFARE / UID ===== -->
+    <section class="view" id="view-hf">
+      <div class="page-scroll">
+        <div class="band">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">高频 13.56 MHz — ISO 14443-A / MIFARE</h1>
+              <div class="page-sub">方形高频天线区 · Magic 后门检测、密钥扫描全卡 Dump、十六进制编辑与原始帧透传</div>
+            </div>
+            <div class="actions-bar">
+              <label class="chk-label" style="color:var(--ink-2);">
+                <input type="checkbox" class="inst-chk" id="hfProbeMagicChk" checked /> 探测 Magic 后门
+              </label>
+              <button class="btn-secondary" id="btnHfRead">寻卡读取</button>
+              <button class="btn-primary sm" id="btnHfScanDump">扫描密钥并全卡读取</button>
+            </div>
+          </div>
+
+          <!-- Inline Current HF Card Readout Strip (UX Issue 3 fix!) -->
+          <div class="card-summary-strip empty" id="hfCardStrip">
+            <span>尚未读取高频卡片 · 点击右上角「寻卡读取」查看 UID、芯片类型与 Magic 后门状态</span>
+          </div>
+          <!-- Inline HF Action Feedback Banner (UX Issue 1 fix!) -->
+          <div id="hfFeedbackBox"></div>
+        </div>
+
+        <div class="band paper">
+          <details class="deck" open>
+            <summary>
+              <span>扫描参数、Magic 改写 UID 与高频模拟</span>
+              <span class="page-sub">收起 / 展开</span>
+            </summary>
+
+            <div class="grid-2 stack-narrow">
+              <!-- Left: MIFARE Scan & Export -->
+              <div class="split-left">
+                <div class="section-title" style="margin-bottom:8px;">MIFARE 密钥扫描与导出</div>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                  <select id="hfSizeSel" class="field-select" style="width:238px;">
+                    <option value="Mini">MIFARE Mini (0.3K · 5 扇区)</option>
+                    <option value="S50" selected>MIFARE 1K (S50 · 16 扇区)</option>
+                    <option value="S70">MIFARE 4K (S70 · 40 扇区)</option>
+                  </select>
+                  <label class="chk-label">
+                    <input type="checkbox" class="inst-chk" id="hfMagicFastChk" /> Gen1a 免密极速读
+                  </label>
+                </div>
+                <div class="field-group" style="margin-bottom:9px;">
+                  <label for="hfCustomKeys" id="hfKeysLabel">额外自定义密钥（每行 12 位 HEX，优先于内置 46 个默认密钥）</label>
+                  <textarea id="hfCustomKeys" class="field-textarea mono" rows="2" placeholder="可选，如 A0B1C2D3E4F5"></textarea>
+                </div>
+                <div class="actions-bar">
+                  <button class="btn-secondary" id="btnHfExportBin" disabled>导出 .bin</button>
+                  <button class="btn-secondary" id="btnHfExportEml" disabled>导出 .eml</button>
+                  <button class="btn-secondary" id="btnHfSaveVault" disabled>存入卡片库</button>
+                </div>
+                <div id="hfSaveBar" class="inline-bar" style="display:none;">
+                  <input id="hfSaveNameInput" class="field-input" placeholder="输入卡片备注名称..." style="flex:1;min-width:150px;height:28px;" />
+                  <button class="btn-primary sm" id="btnHfSaveConfirm" style="height:28px;">确认保存</button>
+                  <button class="btn-secondary" id="btnHfSaveCancel" style="height:28px;">取消</button>
+                </div>
+              </div>
+
+              <!-- Right: Magic UID Change & 14A Sim -->
+              <div>
+                <div class="section-title" style="margin-bottom:8px;">Magic 卡改写 UID 与 14A 模拟</div>
+                <div style="display:grid;grid-template-columns:1.25fr 0.8fr 0.55fr;gap:8px;margin-bottom:6px;">
+                  <div class="field-group">
+                    <label for="hfUidNew">4 字节新 UID</label>
+                    <input id="hfUidNew" class="field-input mono" value="11223344" />
+                  </div>
+                  <div class="field-group">
+                    <label for="hfUidAtqa">ATQA (Block 0 序)</label>
+                    <input id="hfUidAtqa" class="field-input mono" value="0400" />
+                  </div>
+                  <div class="field-group">
+                    <label for="hfUidSak">SAK</label>
+                    <input id="hfUidSak" class="field-input mono" value="08" />
+                  </div>
+                </div>
+                <div id="hfBlock0Preview" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-hover);background:var(--gold-soft);padding:5px 9px;border-radius:5px;margin-bottom:8px;overflow-x:auto;white-space:nowrap;">
+                  Block 0 (BCC 44): 11 22 33 44 44 08 04 00 44 00 C8 08 00 00 00 00
+                </div>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:10px;">
+                  <select id="hfUidMode" class="field-select" aria-label="空白卡改号写入模式">
+                    <option value="Auto" selected>自动探测 (UID Gen1a / CUID Gen2)</option>
+                    <option value="Cuid">CUID / Gen2 (普通认证直写块 0)</option>
+                    <option value="Gen1a">UID / Gen1a (后门 csetblk)</option>
+                    <option value="Gen3">Gen3 (APDU 改写)</option>
+                  </select>
+                  <button class="btn-secondary" id="btnHfChangeUid">写入新 UID</button>
+                </div>
+
+                <div style="display:grid;grid-template-columns:122px 1fr auto;gap:8px;align-items:end;padding-top:9px;border-top:1px solid var(--border-soft);">
+                  <div class="field-group">
+                    <label for="hfSimUid">模拟 UID</label>
+                    <input id="hfSimUid" class="field-input mono" value="11223344" />
+                  </div>
+                  <div class="field-group">
+                    <label for="hfSimType">模拟卡型</label>
+                    <select id="hfSimType" class="field-select">
+                      <option value="1">MIFARE Classic 1K</option>
+                      <option value="2">MIFARE Ultralight</option>
+                      <option value="3">MIFARE DESFire</option>
+                      <option value="4">ISO 14443-4</option>
+                    </select>
+                  </div>
+                  <button class="btn-secondary" id="btnHfSim">模拟 14A UID</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Main Sector HEX Editor Band -->
+        <div class="band recess">
+          <div class="section-head">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="section-title">MIFARE 扇区十六进制与 ASCII 编辑器</span>
+              <span class="static-tag" id="hfDumpStats">暂无内存数据</span>
+            </div>
+            <div class="actions-bar">
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="hfShowAllSec" /> 展开全部扇区</label>
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="hfWriteBlk0" /> 含 Block 0 (UID 卡)</label>
+              <button class="btn-danger" id="btnHfWriteFull" disabled>全卡写入目标卡</button>
+            </div>
+          </div>
+
+          <div id="hfWriteConfirmBar" class="inline-bar" style="display:none;margin-top:0;margin-bottom:10px;border-color:rgba(184,51,46,0.35);background:#F9ECEB;">
+            <span style="font-size:12.5px;color:#7D1E1A;font-weight:500;">确认将当前 Dump 覆盖写入天线上的目标卡片？</span>
+            <button class="btn-danger" id="btnHfWriteConfirm" style="height:28px;background:var(--err);color:#FFF;">确认写入</button>
+            <button class="btn-secondary" id="btnHfWriteCancel" style="height:28px;">取消</button>
+          </div>
+
+          <div class="sector-pills" id="hfSectorPills"></div>
+
+          <div class="hex-scroll">
+            <table class="hex-table">
+              <thead>
+                <tr>
+                  <th style="width:94px;">扇区 / 块</th>
+                  <th style="width:94px;">块类型</th>
+                  <th>十六进制数据 (16 Bytes · Key A / 权限 / Key B)</th>
+                  <th style="width:150px;">ASCII</th>
+                  <th style="width:68px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="hfHexBody">
+                <tr>
+                  <td colspan="5" style="text-align:center;padding:22px;color:var(--ink-3);font-family:var(--font-sans);">
+                    点击右上角「扫描密钥并全卡读取」，或在「卡片库」载入已有 Dump。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Labeled Single-block Direct Read / Write Strip -->
+          <div style="display:grid;grid-template-columns:68px auto 126px 1fr auto;gap:8px;align-items:end;margin-top:12px;">
+            <div class="field-group">
+              <label for="hfEditBlk">块号</label>
+              <input id="hfEditBlk" type="number" min="0" max="255" value="1" class="field-input mono" />
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;height:31px;">
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="hfEditMagic" /> Gen1a</label>
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="hfEditKeyB" /> Key B</label>
+            </div>
+            <div class="field-group">
+              <label for="hfEditKey">认证密钥 (6B)</label>
+              <input id="hfEditKey" class="field-input mono" value="FFFFFFFFFFFF" />
+            </div>
+            <div class="field-group">
+              <label for="hfEditData">16 字节块数据 (HEX，支持空格分节)</label>
+              <input id="hfEditData" class="field-input mono" value="00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" />
+            </div>
+            <div class="actions-bar">
+              <button class="btn-secondary" id="btnHfReadBlk">读块</button>
+              <button class="btn-secondary" id="btnHfWriteBlk">写回此块</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Raw 14A / APDU Transceiver -->
+        <div class="band paper">
+          <details class="deck">
+            <summary>
+              <span>ISO 14443-A 原始帧 / APDU 收发器</span>
+              <span class="page-sub">展开高级透传</span>
+            </summary>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px;">
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="rawSel" checked /> 自动选卡</label>
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="rawCrc" checked /> 自动附加 CRC</label>
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="rawKeep" checked /> 保持射频场</label>
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="raw7Bit" /> 首字节 7-bit</label>
+              <label class="chk-label"><input type="checkbox" class="inst-chk" id="rawTopaz" /> Topaz 模式</label>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input id="rawHexInput" class="field-input mono" value="30 00" style="flex:1;min-width:220px;" aria-label="原始帧十六进制数据" />
+              <button class="btn-secondary" id="btnRawSend">发送原始帧</button>
+              <button class="btn-secondary" data-rawpreset="3000">读块0 (30 00)</button>
+              <button class="btn-secondary" data-rawpreset="gen1a40">Gen1a (40 7bit)</button>
+              <button class="btn-secondary" data-rawpreset="gen1a43">Gen1a (43)</button>
+              <button class="btn-secondary" data-rawpreset="apdu">APDU 选文件</button>
+            </div>
+            <div id="rawRxLine" style="margin-top:8px;font-family:var(--font-mono);font-size:12px;color:var(--ink-2);">等待响应...</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 5: CARD VAULT (Constrained Ergonomic Ledger) ===== -->
+    <section class="view" id="view-vault">
+      <div class="page-scroll">
+        <div class="vault-wrap">
+          <div class="page-head" style="margin-bottom:14px;">
+            <div>
+              <h1 class="page-title">卡片库与 Dump 管理</h1>
+              <div class="page-sub" id="vaultSubText">本地卡片档案 (cards_vault.json) · 支持 .bin / .mfd / .eml / .json</div>
+            </div>
+            <div class="actions-bar">
+              <input id="vaultSearch" class="field-input" placeholder="按名称或卡号筛选..." style="width:190px;height:32px;" />
+              <button class="btn-primary sm" id="btnImportDump">导入 .bin / .eml</button>
+            </div>
+          </div>
+          <div id="vaultList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 6: CONSOLE & QUICK COMMANDS ===== -->
+    <section class="view" id="view-console">
+      <div class="console-layout">
+        <aside class="console-side">
+          <div class="cmd-group">
+            <div class="cmd-group-title">硬件诊断 · Hardware</div>
+            <button class="cmd-btn" data-cmd="hw tune" data-native="1"><span>天线调谐</span><span class="cmd-code">hw tune</span></button>
+            <button class="cmd-btn" data-cmd="hw version" data-native="1"><span>固件版本</span><span class="cmd-code">hw version</span></button>
+            <button class="cmd-btn" data-cmd="hw status" data-native="1"><span>硬件状态</span><span class="cmd-code">hw status</span></button>
+            <button class="cmd-btn" data-cmd="hw ping" data-native="1"><span>连接测试</span><span class="cmd-code">hw ping</span></button>
+            <button class="cmd-btn" data-cmd="hf dropfield" data-native="1"><span>关闭射频场</span><span class="cmd-code">dropfield</span></button>
+            <button class="cmd-btn" data-cmd="fpga off" data-native="1"><span>关闭 FPGA</span><span class="cmd-code">fpga off</span></button>
+          </div>
+
+          <div class="cmd-group">
+            <div class="cmd-group-title">低频 125 kHz · LF</div>
+            <button class="cmd-btn" data-cmd="lf search" data-native="1"><span>低频搜卡</span><span class="cmd-code">lf search</span></button>
+            <button class="cmd-btn" data-cmd="lf read 16384" data-native="1"><span>采集波形</span><span class="cmd-code">lf read</span></button>
+            <button class="cmd-btn" data-cmd="lf em 410x reader" data-native="1"><span>读 EM410x</span><span class="cmd-code">410x reader</span></button>
+            <button class="cmd-btn" data-cmd="lf t55xx wipe" data-native="1"><span>擦除 T5577</span><span class="cmd-code">t55xx wipe</span></button>
+            <button class="cmd-btn" data-cmd="lf t55xx detect" data-native="0" title="切换右侧「外部 pm3 CLI 桥接」后可用"><span>T5577 识别</span><span class="cmd-code">需切 CLI</span></button>
+            <button class="cmd-btn" data-cmd="lf hid reader" data-native="0" title="切换右侧「外部 pm3 CLI 桥接」后可用"><span>HID 读卡</span><span class="cmd-code">需切 CLI</span></button>
+          </div>
+
+          <div class="cmd-group">
+            <div class="cmd-group-title">高频 13.56 MHz · HF</div>
+            <button class="cmd-btn" data-cmd="hf 14a reader" data-native="1"><span>读 14A 卡</span><span class="cmd-code">14a reader</span></button>
+            <button class="cmd-btn" data-cmd="hf 14a raw 3000" data-native="1"><span>原始读块0</span><span class="cmd-code">raw 3000</span></button>
+            <button class="cmd-btn" data-cmd="hf mf autopwn" data-native="0" title="切换右侧「外部 pm3 CLI 桥接」后可用"><span>全自动破解</span><span class="cmd-code">需切 CLI</span></button>
+            <button class="cmd-btn" data-cmd="hf search" data-native="0" title="切换右侧「外部 pm3 CLI 桥接」后可用"><span>高频全搜</span><span class="cmd-code">需切 CLI</span></button>
+            <button class="cmd-btn" data-cmd="hf mfu info" data-native="0" title="切换右侧「外部 pm3 CLI 桥接」后可用"><span>UL / NTAG</span><span class="cmd-code">需切 CLI</span></button>
+          </div>
+        </aside>
+
+        <div class="console-main">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;">
+              <label class="chk-label"><input type="radio" class="inst-radio" name="cliMode" value="native" checked /> 原生 Rust 协议引擎</label>
+              <label class="chk-label"><input type="radio" class="inst-radio" name="cliMode" value="external" /> 外部 pm3 CLI 桥接</label>
+              <input id="pm3CliPath" class="field-input mono" value="pm3" style="width:165px;height:28px;display:none;" placeholder="/opt/homebrew/bin/pm3" />
+            </div>
+            <div class="actions-bar">
+              <input id="logFilter" class="field-input" placeholder="过滤日志..." style="width:150px;height:28px;" />
+              <button class="btn-secondary" id="btnCopyLogs" style="height:28px;">复制日志</button>
+              <button class="btn-secondary" id="btnClearLogs" style="height:28px;">清空</button>
+            </div>
+          </div>
+
+          <div class="term-box selectable" id="termBox"></div>
+
+          <div class="prompt-row">
+            <span style="font-family:var(--font-mono);font-weight:600;color:var(--gold-hover);">pm3 &gt;</span>
+            <input id="cmdInput" class="field-input mono" placeholder="输入命令，如 hw tune / hf 14a reader / lf search / help（↑↓ 切换历史）" style="flex:1;height:34px;" />
+            <button class="btn-primary sm" id="btnSendCmd" style="height:34px;">发送</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= BOTTOM STATUS BAR (28px) ================= -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="led" id="footLed"></span>
+      <span class="status-msg" id="footMsg">就绪</span>
+      <div class="progress-mini" id="footProgressWrap" style="display:none;">
+        <div class="progress-fill" id="footProgressFill"></div>
+      </div>
+      <button class="icon-btn compact" id="btnCancelTask" style="display:none;color:var(--err);">中止</button>
+    </div>
+    <div class="status-right" id="footRight">未连接</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const HAS_IPC = Boolean(window.ipc && typeof window.ipc.postMessage === "function");
+
+  const state = {
+    tab: "bench",
+    ports: [],
+    selectedPort: "",
+    connected: false,
+    connectedPort: "",
+    pingMs: null,
+    version: null,
+    capabilities: null,
+    busy: null,
+    progress: null,
+    simLabel: null,
+    scanZone: null,
+    quickLfV: null,
+    quickHfV: null,
+    tune: null,
+    lfSamples: [],
+    lfCard: null,
+    lfVerify: null,
+    hfCard: null,
+    hfDump: null,
+    hfDumpSource: null, // 'scan' | 'vault' | 'import'
+    hfSelectedSector: 0,
+    hfShowAllSectors: false,
+    hfEditingBlock: null,
+    hfRawRx: null,
+    hfFeedback: null, // { level, text }
+    activeCardKind: null, // null | 'lf' | 'hf'
+    cloneMatchStamp: false,
+    inlineAlert: null,
+    vaultPath: "cards_vault.json",
+    vaultCards: [],
+    vaultRenameIdx: null,
+    logs: [],
+    cmdHistory: [],
+    cmdHistoryIdx: -1,
+    useExternalPm3: false,
+    pm3CliPath: "pm3",
+    defaultKeyCount: 46,
+    probeMagic: true,
+    lfCloneVerify: true,
+    lfCloneChip: "T55x7",
+    lfCloneClock: 64,
+    oscView: null,
+    oscHoverIdx: null,
+    tuneHover: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function post(cmd, args) {
+    if (HAS_IPC) {
+      window.ipc.postMessage(JSON.stringify(args === undefined ? { cmd } : { cmd, args }));
+    } else {
+      handleStandaloneAction(cmd, args);
+    }
+  }
+
+  function showToast(text) {
+    const el = $("toast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+  }
+
+  function copyText(text, label) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    showToast(`已复制${label ? " " + label : ""}：${text}`);
+  }
+
+  function formatHexSpaced(bytes) {
+    return bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+  }
+
+  function formatHexCompact(bytes) {
+    return bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join("");
+  }
+
+  function formatEm410x(card) {
+    const idBig = BigInt(card.id_40bit);
+    const hex = idBig.toString(16).toUpperCase().padStart(10, "0");
+    const dec10 = Number(idBig & 0xFFFFFFFFn).toString().padStart(10, "0");
+    const fc = Number((idBig >> 16n) & 0xFFn);
+    const cn = Number(idBig & 0xFFFFn);
+    return { hex, dec10, fc, cn };
+  }
+
+  function decodeT5577Block0(hexStr) {
+    const val = parseInt(hexStr.trim().replace(/^0x/i, ""), 16);
+    if (Number.isNaN(val)) return null;
+    const dbr = (val >>> 18) & 0x7;
+    const bitrates = ["RF/8", "RF/16", "RF/32", "RF/40", "RF/50", "RF/64", "RF/100", "RF/128"];
+    const mod = (val >>> 12) & 0x1F;
+    const mods = {
+      0x00: "Direct / NRZ", 0x01: "PSK1", 0x02: "PSK2", 0x03: "PSK3",
+      0x04: "FSK1", 0x05: "FSK2", 0x06: "FSK1a", 0x07: "FSK2a",
+      0x08: "Manchester (EM410x)", 0x10: "Bi-phase", 0x18: "Di-phase",
+    };
+    const maxBlk = (val >>> 5) & 0x7;
+    const pwd = ((val >>> 4) & 1) !== 0;
+    const st = ((val >>> 3) & 1) !== 0;
+    return `${mods[mod] || "Other"} · ${bitrates[dbr]} · MaxBlock=${maxBlk} · ${pwd ? "开启密码" : "无密码"}${st ? " · ST" : ""}`;
+  }
+
+  function calcBlock0Preview(uidHex, atqaHex, sakHex) {
+    const clean = (s) => s.replace(/[^0-9a-fA-F]/g, "");
+    const u = clean(uidHex), a = clean(atqaHex), s = clean(sakHex);
+    if (u.length !== 8 || a.length !== 4 || s.length !== 2) return null;
+    const b = [0, 2, 4, 6].map((i) => parseInt(u.slice(i, i + 2), 16));
+    const bcc = b[0] ^ b[1] ^ b[2] ^ b[3];
+    const bytes = [
+      ...b, bcc,
+      parseInt(s, 16),
+      parseInt(a.slice(0, 2), 16),
+      parseInt(a.slice(2, 4), 16),
+      0x44, 0x00, 0xC8, 0x08, 0x00, 0x00, 0x00, 0x00,
+    ];
+    return {
+      bcc: bcc.toString(16).toUpperCase().padStart(2, "0"),
+      spaced: formatHexSpaced(bytes),
+    };
+  }
+
+  /* Sync UID / ATQA / SAK / Sim fields from a MIFARE Dump (UX Issue 2 fix!) */
+  function syncHfFormsFromDump(dump) {
+    if (!dump) return;
+    const b0 = dump.sectors?.[0]?.blocks?.[0];
+    if (b0 && b0.length === 16) {
+      const uidHex = formatHexCompact(b0.slice(0, 4));
+      const sakHex = b0[5].toString(16).toUpperCase().padStart(2, "0");
+      const atqaHex = formatHexCompact(b0.slice(6, 8));
+      $("hfUidNew").value = uidHex;
+      $("hfSimUid").value = uidHex;
+      $("hfUidSak").value = sakHex;
+      $("hfUidAtqa").value = atqaHex;
+      updateBlock0Preview();
+    } else if (dump.uid_hex && dump.uid_hex.length >= 8) {
+      $("hfUidNew").value = dump.uid_hex.slice(0, 8);
+      $("hfSimUid").value = dump.uid_hex;
+      updateBlock0Preview();
+    }
+  }
+
+  /* ================= TAB NAVIGATION & SLIDING PILL ================= */
+  const segNav = $("segNav");
+  const segSlider = $("segSlider");
+  const segButtons = Array.from(segNav.querySelectorAll(".seg-btn"));
+
+  function positionSlider(animate) {
+    const active = segNav.querySelector(".seg-btn.active");
+    if (!active) return;
+    segSlider.classList.toggle("animated", Boolean(animate));
+    segSlider.style.width = `${active.offsetWidth}px`;
+    segSlider.style.transform = `translateX(${active.offsetLeft - 3}px)`;
+  }
+
+  function switchTab(tab, animate = true) {
+    state.tab = tab;
+    if (animate) {
+      segNav.classList.add("sliding");
+      clearTimeout(switchTab._t);
+      switchTab._t = setTimeout(() => segNav.classList.remove("sliding"), 230);
+    }
+    segButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+    positionSlider(animate);
+    renderFooter();
+    if (tab === "tune") requestAnimationFrame(drawTuneChart);
+    if (tab === "lf") requestAnimationFrame(drawOscChart);
+  }
+
+  segButtons.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab, true)));
+  window.addEventListener("resize", () => {
+    positionSlider(false);
+    if (state.tab === "tune") drawTuneChart();
+    if (state.tab === "lf") drawOscChart();
+  });
+
+  document.querySelectorAll(".metric-cell[data-goto]").forEach((el) => {
+    el.addEventListener("click", () => switchTab(el.dataset.goto, true));
+  });
+
+  /* ================= RENDER ALL VIEWS ================= */
+  function renderAll() {
+    renderTopBar();
+    renderPcbAndTelemetry();
+    renderInspector();
+    renderTuneView();
+    renderLfView();
+    renderHfView();
+    renderVaultView();
+    renderConsoleView();
+    renderFooter();
+  }
+
+  function renderTopBar() {
+    const led = $("topLed");
+    led.className = "led " + (state.busy ? "busy" : state.connected ? "ok" : "");
+
+    const sel = $("portSelect");
+    const prev = sel.value;
+    sel.innerHTML = "";
+    if (state.ports.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "未发现串口";
+      sel.appendChild(opt);
+    } else {
+      state.ports.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.port_name;
+        opt.textContent = p.short_name;
+        opt.title = p.label;
+        sel.appendChild(opt);
+      });
+      sel.value = state.selectedPort || prev || state.ports[0].port_name;
+      state.selectedPort = sel.value;
+    }
+
+    const btnConn = $("btnToggleConn");
+    btnConn.textContent = state.connected ? "断开" : "连接";
+    btnConn.disabled = Boolean(state.busy) || (!state.connected && !state.selectedPort);
+    $("btnScanPorts").disabled = Boolean(state.busy);
+    $("btnDropField").disabled = !state.connected || Boolean(state.busy);
+
+    const banner = $("simBanner");
+    if (state.simLabel) {
+      $("simBannerText").textContent = state.simLabel;
+      banner.classList.add("show");
+    } else {
+      banner.classList.remove("show");
+    }
+  }
+
+  function renderPcbAndTelemetry() {
+    const wrap = $("pcbWrap");
+    wrap.classList.remove("scan-hf", "scan-lf", "scan-both", "active-hf", "active-lf");
+    if (state.busy && state.scanZone) {
+      wrap.classList.add(`scan-${state.scanZone}`);
+    } else if (state.activeCardKind === "hf") {
+      wrap.classList.add("active-hf");
+    } else if (state.activeCardKind === "lf") {
+      wrap.classList.add("active-lf");
+    }
+
+    // Dynamic contextual stage guidance (replaces idle copy once a card is captured!)
+    const hintDot = $("stageHintDot");
+    if (state.busy) {
+      hintDot.className = "stage-hint-dot";
+      $("stageGuideText").textContent = state.busy;
+    } else if (state.activeCardKind === "hf") {
+      hintDot.className = "stage-hint-dot live";
+      $("stageGuideText").textContent = "左侧 13.56 MHz 方形高频线圈已捕获卡片";
+    } else if (state.activeCardKind === "lf") {
+      hintDot.className = "stage-hint-dot live";
+      $("stageGuideText").textContent = "右侧 125 kHz 圆形低频线圈已捕获卡片";
+    } else {
+      hintDot.className = "stage-hint-dot";
+      $("stageGuideText").textContent = "点击左侧方形高频线圈或右侧圆形低频线圈可定向读卡";
+    }
+
+    // Onboard SMD LEDs
+    $("pcbLedPwr").setAttribute("fill", state.connected ? "#2E9E5E" : "#3B3E3B");
+    $("pcbLedTx").setAttribute("fill", state.busy ? "#DFB05C" : "#3B3E3B");
+    $("pcbLedRx").setAttribute("fill", state.activeCardKind ? "#DFB05C" : "#3B3E3B");
+    $("pcbLedRf").setAttribute("fill", state.simLabel ? "#D64F4F" : "#3B3E3B");
+
+    const fwTag = state.version ? (state.version.os.match(/v\d+\.\d+/)?.[0] || "v4.18341") : "PM3a";
+    $("pcbFwSilk").textContent = `ICEMAN ${fwTag}`;
+
+    const lf125 = state.tune ? state.tune.v_lf125_v : state.quickLfV;
+    const lf134 = state.tune ? state.tune.v_lf134_v : null;
+    const hf = state.tune ? state.tune.v_hf_v : state.quickHfV;
+
+    // Docked Card Nameplate BELOW PCB aligned with active coil
+    const dock = $("plateDock");
+    const plate = $("cardPlate");
+    const stamp = $("plateStamp");
+    const offline = $("offlinePill");
+
+    dock.classList.remove("dock-hf", "dock-lf");
+    if (!state.connected) {
+      plate.classList.remove("show");
+      offline.style.display = "inline-flex";
+    } else {
+      offline.style.display = "none";
+      if (state.activeCardKind === "lf" && state.lfCard) {
+        const f = formatEm410x(state.lfCard);
+        dock.classList.add("dock-lf");
+        $("plateTag").textContent = "LF · EM410x";
+        $("plateId").textContent = f.hex;
+        $("plateMeta").textContent = `10D ${f.dec10} · RF/${state.lfCard.clock}`;
+        stamp.style.display = state.cloneMatchStamp ? "inline-block" : "none";
+        plate.classList.add("show");
+      } else if (state.activeCardKind === "hf" && state.hfCard) {
+        dock.classList.add("dock-hf");
+        $("plateTag").textContent = "HF · 14A";
+        $("plateId").textContent = formatHexSpaced(state.hfCard.uid);
+        $("plateMeta").textContent = state.hfCard.magic_labels.length
+          ? state.hfCard.magic_labels[0]
+          : state.hfCard.card_type.split(" ")[0];
+        stamp.style.display = "none";
+        plate.classList.add("show");
+      } else {
+        plate.classList.remove("show");
+      }
+    }
+
+    // Bottom 4 metrics
+    $("mHfV").innerHTML = hf != null ? `${hf.toFixed(1)}<span class="unit">V</span>` : `--<span class="unit">V</span>`;
+    $("mHfSub").textContent = hf == null ? "等待测压" : hf >= 20 ? "天线正常" : "电压偏低";
+    $("mLf125V").innerHTML = lf125 != null ? `${lf125.toFixed(1)}<span class="unit">V</span>` : `--<span class="unit">V</span>`;
+    $("mLf125Sub").textContent = lf125 == null ? "等待测压" : lf125 >= 15 ? "天线正常" : "电压偏低";
+    $("mLf134V").innerHTML = lf134 != null ? `${lf134.toFixed(1)}<span class="unit">V</span>` : `--<span class="unit">V</span>`;
+    $("mLf134Sub").textContent = lf134 != null ? "134.2 kHz 正常" : "全面调谐获取";
+    if (state.tune && state.tune.peak_freq_khz > 0) {
+      $("mPeakF").innerHTML = `${state.tune.peak_freq_khz.toFixed(1)}<span class="unit">kHz</span>`;
+      $("mPeakQ").textContent = state.tune.q_factor != null
+        ? `${state.tune.peak_v.toFixed(1)}V · Q ≈ ${state.tune.q_factor.toFixed(1)}`
+        : `${state.tune.peak_v.toFixed(1)}V`;
+    } else {
+      $("mPeakF").innerHTML = `--<span class="unit">kHz</span>`;
+      $("mPeakQ").textContent = "点击查看频响";
+    }
+  }
+
+  function renderInspector() {
+    const body = $("inspectorBody");
+    const foot = $("inspectorFoot");
+    const title = $("inspectorTitle");
+    const btnReset = $("btnResetCardCtx");
+    const disabled = !state.connected || Boolean(state.busy);
+
+    const alertHtml = state.inlineAlert
+      ? `<div class="inline-alert ${state.inlineAlert.level}">
+           <span>${escapeHtml(state.inlineAlert.text)}</span>
+           <button class="icon-btn compact" id="btnDismissAlert" style="margin-top:-2px;">×</button>
+         </div>`
+      : "";
+
+    if (state.activeCardKind === "lf" && state.lfCard) {
+      const f = formatEm410x(state.lfCard);
+      title.textContent = "低频 ID 卡 · 克隆向导";
+      btnReset.style.display = "inline-flex";
+      body.innerHTML = `
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">协议与调制</div>
+            <div class="prop-value mono">EM410x · RF/${state.lfCard.clock}${state.lfCard.inverted ? " INV" : ""}</div>
+          </div>
+          <span class="static-tag">125 kHz</span>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">40-bit HEX 卡号</div>
+            <div class="prop-value mono">${f.hex}</div>
+          </div>
+          <button class="prop-action" id="inspCopyLfHex">复制</button>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">10 位十进制 (8H10D)</div>
+            <div class="prop-value mono">${f.dec10}</div>
+          </div>
+          <button class="prop-action" id="inspCopyLfDec">复制</button>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">Wiegand-26 (门禁标准)</div>
+            <div class="prop-value mono">FC ${String(f.fc).padStart(3, "0")} · CN ${String(f.cn).padStart(5, "0")}</div>
+          </div>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left" style="width:100%;">
+            <div class="prop-label">目标空白卡芯片（移走原卡后放上空白卡）</div>
+            <select class="field-select" id="inspLfChip" style="margin-top:4px;">
+              <option value="T55x7" ${state.lfCloneChip === "T55x7" ? "selected" : ""}>T5577 / T55x7</option>
+              <option value="Q5" ${state.lfCloneChip === "Q5" ? "selected" : ""}>Q5 / T5555</option>
+              <option value="Em4305" ${state.lfCloneChip === "Em4305" ? "selected" : ""}>EM4305 / EM4469</option>
+            </select>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">写入后自动回读校验</span>
+          <label class="switch"><input type="checkbox" id="inspLfVerify" ${state.lfCloneVerify ? "checked" : ""}><span class="switch-track"></span></label>
+        </div>
+        <div id="inspSaveBar" class="inline-bar" style="display:none;">
+          <input id="inspSaveName" class="field-input" value="EM410x ${f.hex}" style="flex:1;height:28px;" />
+          <button class="btn-primary sm" id="inspSaveGo" style="height:28px;">保存</button>
+        </div>
+        ${alertHtml}
+      `;
+      foot.innerHTML = `
+        <button class="btn-primary" id="btnInspCloneLf" ${disabled ? "disabled" : ""}>一键克隆到空白卡</button>
+        <div class="btn-link-row">
+          <button class="btn-secondary" id="btnInspSimLf" style="flex:1;" ${disabled ? "disabled" : ""}>模拟此卡</button>
+          <button class="btn-secondary" id="btnInspSaveLf" style="flex:1;">存入卡片库</button>
+          <button class="btn-secondary" id="btnInspRescan" style="flex:1;" ${disabled ? "disabled" : ""}>重读</button>
+        </div>
+      `;
+
+      $("inspCopyLfHex")?.addEventListener("click", () => copyText(f.hex, "HEX 卡号"));
+      $("inspCopyLfDec")?.addEventListener("click", () => copyText(f.dec10, "十进制卡号"));
+      $("inspLfChip")?.addEventListener("change", (e) => {
+        state.lfCloneChip = e.target.value;
+        $("lfChipSelect").value = e.target.value;
+      });
+      $("inspLfVerify")?.addEventListener("change", (e) => {
+        state.lfCloneVerify = e.target.checked;
+        $("lfVerifyChk").checked = e.target.checked;
+      });
+      $("btnInspCloneLf")?.addEventListener("click", () => {
+        state.scanZone = "lf";
+        state.cloneMatchStamp = false;
+        post("LfEm410xClone", {
+          id_hex: f.hex,
+          clock: state.lfCard.clock,
+          chip: state.lfCloneChip,
+          verify: state.lfCloneVerify,
+        });
+      });
+      $("btnInspSimLf")?.addEventListener("click", () => {
+        post("LfEm410xSim", { id_hex: f.hex, clock: state.lfCard.clock, gap: 20 });
+      });
+      $("btnInspSaveLf")?.addEventListener("click", () => {
+        const bar = $("inspSaveBar");
+        bar.style.display = bar.style.display === "none" ? "flex" : "none";
+        if (bar.style.display === "flex") $("inspSaveName").focus();
+      });
+      $("inspSaveGo")?.addEventListener("click", () => {
+        post("VaultSaveEm410x", { name: $("inspSaveName").value, card: state.lfCard });
+        $("inspSaveBar").style.display = "none";
+      });
+      $("btnInspRescan")?.addEventListener("click", triggerAutoSearch);
+    } else if (state.activeCardKind === "hf" && state.hfCard) {
+      const c = state.hfCard;
+      const uidSpaced = formatHexSpaced(c.uid);
+      const uidCompact = formatHexCompact(c.uid);
+      const isMagic = c.magic_labels && c.magic_labels.length > 0;
+      const atqaBlock0 = `${c.atqa[0].toString(16).toUpperCase().padStart(2, "0")} ${c.atqa[1].toString(16).toUpperCase().padStart(2, "0")}`;
+      const sakStr = c.sak.toString(16).toUpperCase().padStart(2, "0");
+
+      title.textContent = "高频 IC 卡 · 检定与操作";
+      btnReset.style.display = "inline-flex";
+      body.innerHTML = `
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">协议</div>
+            <div class="prop-value mono">ISO 14443-A</div>
+          </div>
+          <span class="static-tag">13.56 MHz</span>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">UID</div>
+            <div class="prop-value mono">${uidSpaced}</div>
+          </div>
+          <button class="prop-action" id="inspCopyUid">复制</button>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">芯片识别</div>
+            <div class="prop-value" style="font-size:13.5px;">${escapeHtml(c.card_type)}</div>
+          </div>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">ATQA (Block 0 序) / SAK</div>
+            <div class="prop-value mono">${atqaBlock0}  ·  SAK ${sakStr}</div>
+          </div>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">Magic 后门能力</div>
+            <div class="prop-value" style="font-size:13.5px;color:${isMagic ? "var(--gold-hover)" : "var(--ink-2)"};">
+              ${isMagic ? escapeHtml(c.magic_labels.join(" · ")) : "标准卡片（无后门）"}
+            </div>
+          </div>
+        </div>
+        ${alertHtml}
+      `;
+      foot.innerHTML = `
+        <button class="btn-primary" id="btnInspHfDump" ${disabled ? "disabled" : ""}>密钥扫描并全卡读取</button>
+        <div class="btn-link-row">
+          <button class="btn-secondary" id="btnInspHfUid" style="flex:1;">${isMagic ? "快速改写 UID" : "去高频编辑"}</button>
+          <button class="btn-secondary" id="btnInspHfSim" style="flex:1;" ${disabled ? "disabled" : ""}>模拟 UID</button>
+          <button class="btn-secondary" id="btnInspRescanHf" style="flex:1;" ${disabled ? "disabled" : ""}>重读</button>
+        </div>
+      `;
+
+      $("inspCopyUid")?.addEventListener("click", () => copyText(uidCompact, "UID"));
+      $("btnInspHfDump")?.addEventListener("click", () => {
+        switchTab("hf", true);
+        triggerHfScanDump();
+      });
+      $("btnInspHfUid")?.addEventListener("click", () => {
+        switchTab("hf", true);
+        $("hfUidNew").focus();
+        $("hfUidNew").select();
+      });
+      $("btnInspHfSim")?.addEventListener("click", () => {
+        post("Hf14aSim", { tagtype: 1, uid_hex: uidCompact });
+      });
+      $("btnInspRescanHf")?.addEventListener("click", triggerAutoSearch);
+    } else {
+      // Idle Inspector — clean action-only right column + recent vault quick access (zero middle void!)
+      title.textContent = "设备与读卡配置";
+      btnReset.style.display = "none";
+      const fwShort = state.version
+        ? (state.version.os.match(/v\d+\.\d+/)?.[0] || "Iceman") + " · PM3a"
+        : "等待设备连接";
+      const capSummary = state.capabilities
+        ? `BigBuf ${(state.capabilities.bigbuf_size / 1024).toFixed(1)} KB${state.capabilities.hw_available_flash ? " · Flash" : ""}`
+        : "自动探测";
+      const pingText = state.pingMs != null ? `${state.pingMs.toFixed(2)} ms` : "--";
+
+      const recentCards = state.vaultCards.slice(0, 2);
+      const recentHtml = recentCards.length
+        ? `<div class="insp-section-label">最近卡片库（点击即载入）</div>` +
+          recentCards.map((entry, idx) => {
+            const isLf = entry.kind.kind === "Em410x";
+            const idStr = isLf ? formatEm410x(entry.kind.data).hex : (entry.kind.data.uid_hex || "--");
+            return `<button class="mini-vault-row" data-quickvault="${idx}">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(entry.name)}</div>
+                <div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-2);">${escapeHtml(idStr)}</div>
+              </div>
+              <span class="static-tag">${isLf ? "LF" : "HF"}</span>
+            </button>`;
+          }).join("")
+        : "";
+
+      body.innerHTML = `
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">协议与固件</div>
+            <div class="prop-value mono">${escapeHtml(fwShort)}</div>
+          </div>
+          <span class="static-tag">${state.connected ? "已就绪" : "离线"}</span>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">缓存与板载资源</div>
+            <div class="prop-value mono" style="font-size:13.5px;">${escapeHtml(capSummary)}</div>
+          </div>
+        </div>
+        <div class="prop-row">
+          <div class="prop-left">
+            <div class="prop-label">通信延迟</div>
+            <div class="prop-value mono">${pingText}</div>
+          </div>
+          <button class="prop-action" id="inspPingBtn" ${disabled ? "disabled" : ""}>Ping</button>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">自动探测 Magic 后门</span>
+          <label class="switch"><input type="checkbox" id="inspMagicToggle" ${state.probeMagic ? "checked" : ""}><span class="switch-track"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">低频克隆后自动回读</span>
+          <label class="switch"><input type="checkbox" id="inspVerifyToggle" ${state.lfCloneVerify ? "checked" : ""}><span class="switch-track"></span></label>
+        </div>
+        ${recentHtml}
+        ${alertHtml}
+      `;
+
+      foot.innerHTML = `
+        <button class="btn-primary" id="btnAutoSearch" ${disabled ? "disabled" : ""}>
+          ${state.busy ? escapeHtml(state.busy) : "识别当前卡片"}
+        </button>
+        <div class="btn-link-row">
+          <button class="btn-secondary" id="btnBenchLf" style="flex:1;" ${disabled ? "disabled" : ""}>读低频</button>
+          <button class="btn-secondary" id="btnBenchHf" style="flex:1;" ${disabled ? "disabled" : ""}>读高频</button>
+          <button class="btn-secondary" id="btnBenchTune" style="flex:1;" ${disabled ? "disabled" : ""}>天线调谐</button>
+        </div>
+      `;
+
+      $("inspPingBtn")?.addEventListener("click", () => post("Ping"));
+      $("inspMagicToggle")?.addEventListener("change", (e) => {
+        state.probeMagic = e.target.checked;
+        $("hfProbeMagicChk").checked = e.target.checked;
+      });
+      $("inspVerifyToggle")?.addEventListener("change", (e) => {
+        state.lfCloneVerify = e.target.checked;
+        $("lfVerifyChk").checked = e.target.checked;
+      });
+      $("btnAutoSearch")?.addEventListener("click", triggerAutoSearch);
+      $("btnBenchLf")?.addEventListener("click", triggerTargetedLfRead);
+      $("btnBenchHf")?.addEventListener("click", triggerTargetedHfRead);
+      $("btnBenchTune")?.addEventListener("click", () => {
+        switchTab("tune", true);
+        triggerFullTune();
+      });
+      body.querySelectorAll("[data-quickvault]").forEach((btn) => {
+        btn.addEventListener("click", () => loadVaultEntry(Number(btn.dataset.quickvault)));
+      });
+    }
+
+    $("btnDismissAlert")?.addEventListener("click", () => {
+      state.inlineAlert = null;
+      renderInspector();
+    });
+  }
+
+  function loadVaultEntry(index) {
+    const entry = state.vaultCards[index];
+    if (!entry) return;
+    if (entry.kind.kind === "Em410x") {
+      state.lfCard = entry.kind.data;
+      state.activeCardKind = "lf";
+      const f = formatEm410x(state.lfCard);
+      $("lfIdInput").value = f.hex;
+      $("lfClkSelect").value = String(state.lfCard.clock);
+      renderAll();
+      switchTab("bench", true);
+      showToast(`已载入 ${entry.name} 到工作台`);
+    } else {
+      state.hfDump = entry.kind.data;
+      state.hfDumpSource = "vault";
+      state.hfFeedback = { level: "info", text: `已从卡片库载入「${entry.name}」(UID ${entry.kind.data.uid_hex || "--"})，改写与模拟区 UID 已同步` };
+      $("hfSizeSel").value = entry.kind.data.size;
+      syncHfFormsFromDump(entry.kind.data);
+      renderHfView();
+      switchTab("hf", true);
+      showToast(`已载入 ${entry.name}`);
+    }
+  }
+
+  function renderTuneView() {
+    const disabled = !state.connected || Boolean(state.busy);
+    ["btnTunePing", "btnTuneStatus", "btnTuneQuick", "btnTuneFull", "btnRefreshVer", "btnHwDrop", "btnHwFpgaOff", "btnHwReset"].forEach((id) => {
+      $(id).disabled = disabled;
+    });
+    $("btnHwBreak").disabled = !state.connected;
+
+    const lf125 = state.tune ? state.tune.v_lf125_v : state.quickLfV;
+    const lf134 = state.tune ? state.tune.v_lf134_v : null;
+    const hf = state.tune ? state.tune.v_hf_v : state.quickHfV;
+
+    $("tKpiLf125").textContent = lf125 != null ? `${lf125.toFixed(2)} V` : "-- V";
+    $("tNoteLf125").textContent = lf125 == null ? "EM410x / T5577" : lf125 >= 15 ? "正常 (≥ 15 V)" : "偏弱，请检查低频线圈";
+    $("tNoteLf125").className = "kpi-note " + (lf125 == null ? "" : lf125 >= 15 ? "ok" : "warn");
+
+    $("tKpiLf134").textContent = lf134 != null ? `${lf134.toFixed(2)} V` : "-- V";
+    $("tKpiHf").textContent = hf != null ? `${hf.toFixed(2)} V` : "-- V";
+    $("tNoteHf").textContent = hf == null ? "MIFARE / ISO14443A" : hf >= 20 ? "正常 (≥ 20 V)" : "偏弱，请检查高频天线";
+    $("tNoteHf").className = "kpi-note " + (hf == null ? "" : hf >= 20 ? "ok" : "warn");
+
+    if (state.tune && state.tune.peak_freq_khz > 0) {
+      $("tKpiPeak").textContent = `${state.tune.peak_v.toFixed(2)} V @ ${state.tune.peak_freq_khz.toFixed(1)} kHz`;
+      $("tNoteQ").textContent = state.tune.q_factor != null
+        ? `估算品质因数 Q ≈ ${state.tune.q_factor.toFixed(2)} · ${state.tune.lf_sweep.length} 点`
+        : `${state.tune.lf_sweep.length} 点`;
+    } else {
+      $("tKpiPeak").textContent = "--";
+      $("tNoteQ").textContent = "执行全面调谐计算";
+    }
+
+    $("fwPort").textContent = state.connectedPort || "--";
+    if (state.version) {
+      $("fwOs").textContent = state.version.os || "--";
+      $("fwBootrom").textContent = state.version.bootrom || "--";
+      $("fwChip").textContent = `0x${state.version.chip_id.toString(16).toUpperCase().padStart(8, "0")} · ${Math.round(state.version.section_size / 1024)} KB`;
+      $("fwFpga").textContent = state.version.fpga_images.length ? state.version.fpga_images.join(" / ") : "--";
+    }
+    if (state.capabilities) {
+      const c = state.capabilities;
+      $("fwBuf").textContent = `${c.bigbuf_size} B · Cap v${c.version} · ${c.is_rdv4 ? "RDV4" : "PM3 Easy"}`;
+      const labels = [];
+      if (c.compiled_lf) labels.push("LF 125 kHz");
+      if (c.compiled_iso14443a) labels.push("ISO 14443-A / MIFARE");
+      if (c.compiled_iso14443b) labels.push("ISO 14443-B");
+      if (c.compiled_iso15693) labels.push("ISO 15693");
+      if (c.compiled_felica) labels.push("FeliCa");
+      if (c.compiled_iclass) labels.push("iCLASS");
+      if (c.compiled_legic) labels.push("LEGIC");
+      if (c.compiled_hitag) labels.push("Hitag");
+      if (c.hw_available_flash) labels.push("SPI Flash");
+      $("capChips").innerHTML = labels.map((l) => `<span class="chip">${l}</span>`).join("");
+    }
+    if (state.tab === "tune") drawTuneChart();
+  }
+
+  function renderLfView() {
+    const disabled = !state.connected || Boolean(state.busy);
+    ["btnLfWaveOnly", "btnLfReadDemod", "btnLfClone", "btnLfSim", "btnT55Write", "btnT55Read", "btnT55Wake", "btnT55Wipe"].forEach((id) => {
+      $(id).disabled = disabled;
+    });
+
+    if (state.lfCard) {
+      const f = formatEm410x(state.lfCard);
+      $("lfDecodedSummary").textContent = `已解调 EM410x · HEX ${f.hex} · 10D ${f.dec10} · WG26 (${f.fc}, ${f.cn}) · RF/${state.lfCard.clock}`;
+    }
+
+    const vbox = $("lfVerifyBox");
+    vbox.innerHTML = state.lfVerify
+      ? `<div class="inline-alert ${state.lfVerify.ok ? "ok" : "warn"}"><span>${escapeHtml(state.lfVerify.text)}</span></div>`
+      : "";
+
+    if (state.lfSamples.length > 0) {
+      let minV = 127, maxV = -128;
+      for (const s of state.lfSamples) {
+        if (s < minV) minV = s;
+        if (s > maxV) maxV = s;
+      }
+      $("oscMeta").textContent = `${state.lfSamples.length} 采样点 · 峰峰值 ${maxV - minV} (${minV}..${maxV}) · 滚轮缩放 / 拖拽平移`;
+    }
+    if (state.tab === "lf") drawOscChart();
+  }
+
+  function renderHfView() {
+    const disabled = !state.connected || Boolean(state.busy);
+    ["btnHfRead", "btnHfScanDump", "btnHfChangeUid", "btnHfSim", "btnHfReadBlk", "btnHfWriteBlk", "btnRawSend"].forEach((id) => {
+      $(id).disabled = disabled;
+    });
+
+    const hasDump = Boolean(state.hfDump);
+    $("btnHfExportBin").disabled = !hasDump;
+    $("btnHfExportEml").disabled = !hasDump;
+    $("btnHfSaveVault").disabled = !hasDump;
+    $("btnHfWriteFull").disabled = !hasDump || disabled;
+
+    // Render HF Current Card Summary Strip (UX Issue 3 fix!)
+    const strip = $("hfCardStrip");
+    if (state.hfCard) {
+      const c = state.hfCard;
+      const uidSpaced = formatHexSpaced(c.uid);
+      const atqaB0 = `${c.atqa[0].toString(16).toUpperCase().padStart(2, "0")} ${c.atqa[1].toString(16).toUpperCase().padStart(2, "0")}`;
+      const sak = c.sak.toString(16).toUpperCase().padStart(2, "0");
+      const magicText = c.magic_labels.length ? c.magic_labels.join(" · ") : "标准卡（无 Magic 后门）";
+      strip.className = "card-summary-strip";
+      strip.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span class="plate-tag">ISO 14443-A</span>
+          <strong style="font-family:var(--font-mono);font-size:13.5px;">UID ${uidSpaced}</strong>
+          <span style="color:var(--ink-2);">${escapeHtml(c.card_type)}</span>
+          <span class="static-tag">ATQA ${atqaB0} · SAK ${sak}</span>
+          <span class="chip ${c.magic_labels.length ? "gold" : ""}">${escapeHtml(magicText)}</span>
+        </div>
+        <button class="prop-action" id="btnHfCopyUidInline">复制 UID</button>
+      `;
+      $("btnHfCopyUidInline")?.addEventListener("click", () => copyText(formatHexCompact(c.uid), "UID"));
+    } else {
+      strip.className = "card-summary-strip empty";
+      strip.innerHTML = `<span>尚未读取高频卡片 · 点击右上角「寻卡读取」查看 UID、芯片型号与 Magic 后门状态</span>`;
+    }
+
+    // Render Inline HF Action Feedback (UX Issue 1 fix!)
+    const fb = $("hfFeedbackBox");
+    if (state.hfFeedback) {
+      fb.innerHTML = `<div class="inline-alert ${state.hfFeedback.level}">
+        <span>${escapeHtml(state.hfFeedback.text)}</span>
+        <button class="icon-btn compact" id="btnDismissHfFb">×</button>
+      </div>`;
+      $("btnDismissHfFb")?.addEventListener("click", () => {
+        state.hfFeedback = null;
+        renderHfView();
+      });
+    } else {
+      fb.innerHTML = "";
+    }
+
+    if (state.hfRawRx !== null) {
+      $("rawRxLine").textContent = state.hfRawRx.length
+        ? `响应 (${state.hfRawRx.length} 字节)：${formatHexSpaced(state.hfRawRx)}`
+        : "响应：(空响应)";
+    }
+
+    const pills = $("hfSectorPills");
+    const tbody = $("hfHexBody");
+    if (!state.hfDump) {
+      $("hfDumpStats").textContent = "暂无内存数据";
+      pills.innerHTML = "";
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--ink-3);font-family:var(--font-sans);">点击右上角「扫描密钥并全卡读取」，或在「卡片库」载入已有 Dump。</td></tr>`;
+      return;
+    }
+
+    const dump = state.hfDump;
+    let totalBlocks = 0, popBlocks = 0, foundKeys = 0;
+    dump.sectors.forEach((s) => {
+      totalBlocks += s.blocks.length;
+      s.blocks.forEach((b) => { if (b) popBlocks++; });
+      if (s.key_a) foundKeys++;
+      if (s.key_b) foundKeys++;
+    });
+    const srcTag = state.hfDumpSource === "vault" ? "卡片库载入" : state.hfDumpSource === "import" ? "文件导入" : "实卡扫描";
+    $("hfDumpStats").textContent = `${srcTag} · UID ${dump.uid_hex || "--"} · ${popBlocks}/${totalBlocks} 块 · 密钥 ${foundKeys}/${dump.sectors.length * 2}`;
+
+    if (state.hfShowAllSectors) {
+      pills.innerHTML = "";
+    } else {
+      pills.innerHTML = dump.sectors.map((s, idx) => {
+        const hasKey = Boolean(s.key_a || s.key_b);
+        return `<button class="sector-pill ${hasKey ? "has-key" : ""} ${state.hfSelectedSector === idx ? "selected" : ""}" data-sec="${idx}">S${String(s.sector).padStart(2, "0")}</button>`;
+      }).join("");
+      pills.querySelectorAll(".sector-pill").forEach((el) => {
+        el.addEventListener("click", () => {
+          state.hfSelectedSector = Number(el.dataset.sec);
+          renderHfView();
+        });
+      });
+    }
+
+    const indices = state.hfShowAllSectors
+      ? dump.sectors.map((_, i) => i)
+      : [Math.min(state.hfSelectedSector, dump.sectors.length - 1)];
+
+    const rows = [];
+    for (const sIdx of indices) {
+      const sec = dump.sectors[sIdx];
+      const firstBlk = sec.sector < 32 ? sec.sector * 4 : 128 + (sec.sector - 32) * 16;
+      const lastOff = sec.blocks.length - 1;
+      sec.blocks.forEach((blk, off) => {
+        const bno = firstBlk + off;
+        const isMfr = bno === 0;
+        const isTrailer = off === lastOff;
+        const kind = isMfr ? "厂商/UID" : isTrailer ? "密钥控制块" : "数据块";
+        const isEditing = state.hfEditingBlock === bno;
+
+        let hexHtml = `<span class="hex-muted">-- 未读取 / 扇区加密 --</span>`;
+        let ascii = "................";
+        let act = "";
+        if (blk) {
+          if (isTrailer) {
+            hexHtml = `<span class="hex-ka">${formatHexSpaced(blk.slice(0, 6))}</span> <span class="hex-ac">${formatHexSpaced(blk.slice(6, 10))}</span> <span class="hex-kb">${formatHexSpaced(blk.slice(10, 16))}</span>`;
+          } else {
+            hexHtml = `<span class="${isMfr ? "hex-mfr" : ""}">${formatHexSpaced(blk)}</span>`;
+          }
+          ascii = blk.map((b) => (b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : ".")).join("");
+          const kaHex = sec.key_a ? formatHexCompact(sec.key_a) : "";
+          const kbHex = sec.key_b ? formatHexCompact(sec.key_b) : "";
+          act = `<button class="prop-action" data-editblk="${bno}" data-hex="${formatHexSpaced(blk)}" data-ka="${kaHex}" data-kb="${kbHex}">${isEditing ? "编辑中" : "编辑"}</button>`;
+        }
+        rows.push(`<tr class="${isEditing ? "editing-row" : ""}">
+          <td>S${String(sec.sector).padStart(2, "0")} / B${String(bno).padStart(3, "0")}</td>
+          <td style="font-family:var(--font-sans);color:var(--ink-2);">${kind}</td>
+          <td class="selectable">${hexHtml}</td>
+          <td class="hex-muted">${escapeHtml(ascii)}</td>
+          <td>${act}</td>
+        </tr>`);
+      });
+    }
+    tbody.innerHTML = rows.join("");
+    tbody.querySelectorAll("[data-editblk]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.hfEditingBlock = Number(btn.dataset.editblk);
+        $("hfEditBlk").value = btn.dataset.editblk;
+        $("hfEditData").value = btn.dataset.hex;
+        if (btn.dataset.ka) {
+          $("hfEditKey").value = btn.dataset.ka;
+          $("hfEditKeyB").checked = false;
+        } else if (btn.dataset.kb) {
+          $("hfEditKey").value = btn.dataset.kb;
+          $("hfEditKeyB").checked = true;
+        }
+        renderHfView();
+        showToast(`已载入块 ${btn.dataset.editblk} 到下方编辑栏`);
+      });
+    });
+  }
+
+  function renderVaultView() {
+    const list = $("vaultList");
+    const q = $("vaultSearch").value.trim().toLowerCase();
+
+    const filtered = state.vaultCards
+      .map((entry, idx) => ({ entry, idx }))
+      .filter(({ entry }) => {
+        if (!q) return true;
+        if (entry.name.toLowerCase().includes(q)) return true;
+        if (entry.kind.kind === "Em410x") {
+          const f = formatEm410x(entry.kind.data);
+          return f.hex.toLowerCase().includes(q) || f.dec10.includes(q);
+        }
+        if (entry.kind.kind === "Mifare") {
+          return (entry.kind.data.uid_hex || "").toLowerCase().includes(q);
+        }
+        return false;
+      });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="vault-list-frame" style="text-align:center;padding:42px 20px;color:var(--ink-2);">
+        ${state.vaultCards.length === 0 ? "卡片库为空。读卡后点击「存入卡片库」，或点击右上角导入 .bin / .eml 文件。" : "没有匹配当前筛选条件的卡片。"}
+      </div>`;
+      return;
+    }
+
+    list.innerHTML = `<div class="vault-list-frame">` + filtered.map(({ entry, idx }) => {
+      const isLf = entry.kind.kind === "Em410x";
+      let detail = "";
+      let extraBtns = "";
+      if (isLf) {
+        const f = formatEm410x(entry.kind.data);
+        detail = `HEX ${f.hex} · 10D ${f.dec10} · WG26 (${f.fc}, ${f.cn}) · RF/${entry.kind.data.clock}`;
+      } else {
+        const d = entry.kind.data;
+        const pop = d.sectors.reduce((acc, s) => acc + s.blocks.filter(Boolean).length, 0);
+        const tot = d.sectors.reduce((acc, s) => acc + s.blocks.length, 0);
+        detail = `UID ${d.uid_hex || "--"} · ${d.size} · ${pop}/${tot} 块`;
+        extraBtns = `<button class="btn-secondary" data-vexp="bin" data-vidx="${idx}">.bin</button>
+                     <button class="btn-secondary" data-vexp="eml" data-vidx="${idx}">.eml</button>`;
+      }
+
+      const nameSection = state.vaultRenameIdx === idx
+        ? `<div style="display:flex;align-items:center;gap:6px;">
+             <input class="field-input" id="vaultRenameInput" value="${escapeHtml(entry.name)}" style="width:200px;height:26px;padding:2px 8px;" />
+             <button class="prop-action" data-vrename-ok="${idx}">确定</button>
+             <button class="prop-action" data-vrename-cancel="1">取消</button>
+           </div>`
+        : `<strong style="font-size:14px;">${escapeHtml(entry.name)}</strong>`;
+
+      return `<div class="vault-row">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
+            <span class="chip ${isLf ? "gold" : ""}">${isLf ? "LF · EM410x" : "HF · MIFARE"}</span>
+            ${nameSection}
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);">${escapeHtml(entry.saved_at)}</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);">${escapeHtml(detail)}</div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn-secondary" data-vload="${idx}" style="border-color:var(--border-strong);font-weight:600;">${isLf ? "载入克隆" : "载入编辑"}</button>
+          <button class="btn-secondary" data-vrename="${idx}">重命名</button>
+          ${extraBtns}
+          <button class="btn-danger" data-vdel="${idx}">删除</button>
+        </div>
+      </div>`;
+    }).join("") + `</div>`;
+
+    list.querySelectorAll("[data-vload]").forEach((btn) => {
+      btn.addEventListener("click", () => loadVaultEntry(Number(btn.dataset.vload)));
+    });
+    list.querySelectorAll("[data-vrename]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.vaultRenameIdx = Number(btn.dataset.vrename);
+        renderVaultView();
+        $("vaultRenameInput")?.focus();
+      });
+    });
+    list.querySelectorAll("[data-vrename-ok]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const name = $("vaultRenameInput")?.value || "";
+        const idx = Number(btn.dataset.vrenameOk);
+        state.vaultRenameIdx = null;
+        post("VaultRename", { index: idx, name });
+      });
+    });
+    list.querySelectorAll("[data-vrename-cancel]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.vaultRenameIdx = null;
+        renderVaultView();
+      });
+    });
+    list.querySelectorAll("[data-vexp]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const entry = state.vaultCards[Number(btn.dataset.vidx)];
+        if (entry && entry.kind.kind === "Mifare") {
+          post("ExportDump", { format: btn.dataset.vexp, dump: entry.kind.data });
+        }
+      });
+    });
+    list.querySelectorAll("[data-vdel]").forEach((btn) => {
+      btn.addEventListener("click", () => post("VaultDelete", { index: Number(btn.dataset.vdel) }));
+    });
+  }
+
+  function renderConsoleView() {
+    const canRun = !state.busy && (state.connected || state.useExternalPm3);
+    document.querySelectorAll(".cmd-btn").forEach((btn) => {
+      const nativeOk = btn.dataset.native === "1";
+      btn.disabled = !canRun || (!nativeOk && !state.useExternalPm3);
+      if (!nativeOk) {
+        const codeEl = btn.querySelector(".cmd-code");
+        if (codeEl) codeEl.textContent = state.useExternalPm3 ? btn.dataset.cmd.split(" ").slice(-2).join(" ") : "需切 CLI";
+      }
+    });
+    $("btnSendCmd").disabled = Boolean(state.busy);
+
+    const filter = $("logFilter").value.trim().toLowerCase();
+    const box = $("termBox");
+    box.innerHTML = state.logs
+      .filter((l) => !filter || l.message.toLowerCase().includes(filter))
+      .map((l) => {
+        const pfx = l.level === "command" ? "pm3 > " : l.level === "device" ? "[#] " : "";
+        return `<div class="log-line"><span class="log-ts">[${escapeHtml(l.timestamp)}]</span><span class="log-${l.level}">${escapeHtml(pfx + l.message)}</span></div>`;
+      })
+      .join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderFooter() {
+    const led = $("footLed");
+    const msg = $("footMsg");
+    const pWrap = $("footProgressWrap");
+    const pFill = $("footProgressFill");
+    const btnCancel = $("btnCancelTask");
+
+    if (state.busy) {
+      led.className = "led busy";
+      msg.textContent = state.progress ? state.progress[1] : state.busy;
+      if (state.progress) {
+        pWrap.style.display = "block";
+        pFill.style.width = `${Math.round(state.progress[0] * 100)}%`;
+      } else {
+        pWrap.style.display = "none";
+      }
+      btnCancel.style.display = "inline-flex";
+    } else {
+      led.className = "led " + (state.connected ? "ok" : "");
+      pWrap.style.display = "none";
+      btnCancel.style.display = "none";
+      if (state.tab === "bench") {
+        // Keep bench footer crisp without re-echoing the same voltages already displayed on stage!
+        msg.textContent = state.connected ? "设备就绪 · PM3a 原生协议" : "设备未连接";
+      } else {
+        const last = state.logs[state.logs.length - 1];
+        msg.textContent = last ? `[${last.timestamp}] ${last.message}` : "就绪";
+      }
+    }
+
+    if (!state.connected) {
+      $("footRight").textContent = "未连接";
+    } else if (state.tab === "bench") {
+      $("footRight").textContent = state.connectedPort ? state.connectedPort : "USB CDC";
+    } else {
+      const parts = [];
+      if (state.pingMs != null) parts.push(`${state.pingMs.toFixed(2)} ms`);
+      const lf = state.tune ? state.tune.v_lf125_v : state.quickLfV;
+      const hf = state.tune ? state.tune.v_hf_v : state.quickHfV;
+      if (lf != null) parts.push(`LF ${lf.toFixed(1)}V`);
+      if (hf != null) parts.push(`HF ${hf.toFixed(1)}V`);
+      $("footRight").textContent = parts.join(" · ");
+    }
+  }
+
+  /* ================= CANVAS 2D RETINA CHARTS (Engineering Ticks & Exact Peak Snap) ================= */
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function niceStep(rawStep) {
+    const candidates = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
+    for (const c of candidates) {
+      if (c >= rawStep) return c;
+    }
+    return 4096;
+  }
+
+  function drawTuneChart() {
+    const canvas = $("tuneCanvas");
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { l: 48, r: 20, t: 20, b: 28 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const minF = 50, maxF = 220;
+
+    let curvePeak = null;
+    if (state.tune && state.tune.lf_sweep.length) {
+      curvePeak = state.tune.lf_sweep.reduce((best, pt) => (pt[1] > best[1] ? pt : best), state.tune.lf_sweep[0]);
+    }
+    const peakMax = curvePeak ? Math.max(curvePeak[1], state.tune.peak_v) : 30;
+    const maxV = Math.max(30, Math.ceil((peakMax + 4) / 5) * 5);
+
+    const xOf = (f) => pad.l + ((f - minF) / (maxF - minF)) * pw;
+    const yOf = (v) => pad.t + ph - (v / maxV) * ph;
+
+    // Engineering grid
+    ctx.strokeStyle = "#ECEAE3";
+    ctx.lineWidth = 1;
+    ctx.font = '11px "SF Mono", Menlo, monospace';
+    ctx.fillStyle = "#686B66";
+
+    const vStep = maxV <= 35 ? 5 : 10;
+    for (let v = 0; v <= maxV; v += vStep) {
+      const y = Math.round(yOf(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(`${v}V`, pad.l - 8, y + 3.5);
+    }
+    for (let f = 60; f <= 210; f += 30) {
+      const x = Math.round(xOf(f)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillText(`${f} kHz`, x, h - 9);
+    }
+
+    const drawRef = (freq, color, label) => {
+      const x = Math.round(xOf(freq)) + 0.5;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "left";
+      ctx.fillText(label, x + 4, pad.t + 11);
+      ctx.restore();
+    };
+    drawRef(125, "#217A4B", "125 kHz");
+    drawRef(134.2, "#9E6312", "134.2 kHz");
+
+    if (!state.tune || !state.tune.lf_sweep.length) {
+      ctx.fillStyle = "#686B66";
+      ctx.font = '12.5px "PingFang SC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("点击右上角「全面天线调谐」采集 50–220 kHz 实时频响曲线", pad.l + pw / 2, pad.t + ph / 2);
+      return;
+    }
+
+    const pts = state.tune.lf_sweep;
+    ctx.beginPath();
+    pts.forEach(([f, v], i) => {
+      const x = xOf(f), y = yOf(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(xOf(pts[pts.length - 1][0]), yOf(0));
+    ctx.lineTo(xOf(pts[0][0]), yOf(0));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(143, 114, 59, 0.10)";
+    ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach(([f, v], i) => {
+      const x = xOf(f), y = yOf(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = "#181918";
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+
+    // Snap peak dot DIRECTLY onto the exact curve peak point (zero floating offset!)
+    if (curvePeak) {
+      const px = xOf(curvePeak[0]);
+      const py = yOf(curvePeak[1]);
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#8F723B";
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.fillStyle = "#795F2E";
+      ctx.font = '600 11px "SF Mono", Menlo, monospace';
+      const labelY = Math.max(pad.t + 12, py - 10);
+      if (px > pad.l + 210) {
+        ctx.textAlign = "right";
+        ctx.fillText(`Peak ${curvePeak[1].toFixed(2)} V @ ${curvePeak[0].toFixed(1)} kHz`, px - 10, labelY);
+      } else {
+        ctx.textAlign = "left";
+        ctx.fillText(`Peak ${curvePeak[1].toFixed(2)} V @ ${curvePeak[0].toFixed(1)} kHz`, px + 10, labelY);
+      }
+    }
+
+    if (state.tuneHover) {
+      const hx = xOf(state.tuneHover[0]);
+      const hy = yOf(state.tuneHover[1]);
+      ctx.strokeStyle = "rgba(24,25,24,0.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, h - pad.b); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#181918"; ctx.fill();
+    }
+  }
+
+  function drawOscChart() {
+    const canvas = $("oscCanvas");
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { l: 44, r: 16, t: 14, b: 26 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const yOf = (v) => pad.t + ph / 2 - (v / 132) * (ph / 2);
+
+    ctx.lineWidth = 1;
+    ctx.font = '11px "SF Mono", Menlo, monospace';
+    ctx.fillStyle = "#686B66";
+    for (const v of [-120, -60, 0, 60, 120]) {
+      const y = Math.round(yOf(v)) + 0.5;
+      ctx.strokeStyle = v === 0 ? "#CCC8BE" : "#ECEAE3";
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(String(v), pad.l - 7, y + 3.5);
+    }
+
+    const data = state.lfSamples;
+    if (!data || data.length === 0) {
+      ctx.fillStyle = "#686B66";
+      ctx.font = '12.5px "PingFang SC", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("点击右上角「读取并解调低频卡」或「仅采波形」捕获 125 kHz 原始 ADC 信号", pad.l + pw / 2, pad.t + ph / 2);
+      return;
+    }
+
+    const [vStart, vEnd] = state.oscView || [0, data.length - 1];
+    const span = Math.max(16, vEnd - vStart);
+    const xOf = (idx) => pad.l + ((idx - vStart) / span) * pw;
+
+    // Clean engineering power-of-2 integer ticks (0, 256, 512, 768, 1024, 1280, 1536, 1792, 2048...)
+    const tickStep = niceStep(span / 8);
+    const firstTick = Math.ceil(vStart / tickStep) * tickStep;
+    for (let idx = firstTick; idx <= vEnd; idx += tickStep) {
+      const x = Math.round(xOf(idx)) + 0.5;
+      ctx.strokeStyle = "#ECEAE3";
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillText(String(idx), x, h - 8);
+    }
+
+    ctx.beginPath();
+    const step = Math.max(1, Math.floor(span / pw));
+    let first = true;
+    for (let i = Math.floor(vStart); i <= Math.min(data.length - 1, Math.ceil(vEnd)); i += step) {
+      const x = xOf(i), y = yOf(data[i]);
+      if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "#181918";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    if (state.oscHoverIdx != null && state.oscHoverIdx >= vStart && state.oscHoverIdx <= vEnd) {
+      const x = xOf(state.oscHoverIdx);
+      ctx.strokeStyle = "rgba(143, 114, 59, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+    }
+  }
+
+  // Interactive hover for Tune chart (only visible when hovering!)
+  $("tuneCanvas").addEventListener("mousemove", (e) => {
+    if (!state.tune || !state.tune.lf_sweep.length) return;
+    const rect = e.target.getBoundingClientRect();
+    const rx = (e.clientX - rect.left - 48) / Math.max(1, rect.width - 68);
+    const freq = 50 + Math.max(0, Math.min(1, rx)) * 170;
+    let nearest = state.tune.lf_sweep[0], bestD = Infinity;
+    for (const pt of state.tune.lf_sweep) {
+      const d = Math.abs(pt[0] - freq);
+      if (d < bestD) { bestD = d; nearest = pt; }
+    }
+    state.tuneHover = nearest;
+    const r = $("tuneReadout");
+    r.textContent = `${nearest[0].toFixed(2)} kHz · ${nearest[1].toFixed(2)} V`;
+    r.classList.add("visible");
+    drawTuneChart();
+  });
+  $("tuneCanvas").addEventListener("mouseleave", () => {
+    state.tuneHover = null;
+    $("tuneReadout").classList.remove("visible");
+    drawTuneChart();
+  });
+
+  // Interactive Zoom / Pan / Hover for Oscilloscope
+  let oscDragging = false, oscDragX = 0, oscDragRange = null;
+  $("oscCanvas").addEventListener("wheel", (e) => {
+    if (!state.lfSamples.length) return;
+    e.preventDefault();
+    const [s, en] = state.oscView || [0, state.lfSamples.length - 1];
+    const rect = e.target.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 44) / Math.max(1, rect.width - 60)));
+    const anchor = s + (en - s) * frac;
+    const factor = e.deltaY > 0 ? 1.25 : 0.78;
+    const newSpan = Math.max(64, Math.min(state.lfSamples.length - 1, (en - s) * factor));
+    let ns = Math.max(0, anchor - newSpan * frac);
+    let ne = Math.min(state.lfSamples.length - 1, ns + newSpan);
+    ns = Math.max(0, ne - newSpan);
+    state.oscView = [ns, ne];
+    drawOscChart();
+  }, { passive: false });
+
+  $("oscCanvas").addEventListener("mousedown", (e) => {
+    if (!state.lfSamples.length) return;
+    oscDragging = true;
+    oscDragX = e.clientX;
+    oscDragRange = state.oscView ? [...state.oscView] : [0, state.lfSamples.length - 1];
+  });
+  window.addEventListener("mouseup", () => { oscDragging = false; });
+  window.addEventListener("mousemove", (e) => {
+    if (!oscDragging || !state.lfSamples.length) return;
+    const rect = $("oscCanvas").getBoundingClientRect();
+    const span = oscDragRange[1] - oscDragRange[0];
+    const delta = -((e.clientX - oscDragX) / Math.max(1, rect.width - 60)) * span;
+    const ns = Math.max(0, Math.min(state.lfSamples.length - 1 - span, oscDragRange[0] + delta));
+    state.oscView = [ns, ns + span];
+    drawOscChart();
+  });
+  $("oscCanvas").addEventListener("mousemove", (e) => {
+    if (!state.lfSamples.length) return;
+    const rect = e.target.getBoundingClientRect();
+    const [s, en] = state.oscView || [0, state.lfSamples.length - 1];
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 44) / Math.max(1, rect.width - 60)));
+    const idx = Math.round(s + frac * (en - s));
+    state.oscHoverIdx = idx;
+    const r = $("oscReadout");
+    r.textContent = `采样 #${idx} · ADC ${state.lfSamples[idx]}`;
+    r.classList.add("visible");
+    drawOscChart();
+  });
+  $("oscCanvas").addEventListener("mouseleave", () => {
+    state.oscHoverIdx = null;
+    $("oscReadout").classList.remove("visible");
+    drawOscChart();
+  });
+  $("btnOscReset").addEventListener("click", () => {
+    state.oscView = state.lfSamples.length ? [0, state.lfSamples.length - 1] : null;
+    drawOscChart();
+  });
+
+  /* ================= TRIGGERS & CONTROLS ================= */
+  function triggerAutoSearch() {
+    if (!state.connected || state.busy) return;
+    state.inlineAlert = null;
+    state.cloneMatchStamp = false;
+    state.scanZone = "both";
+    renderPcbAndTelemetry();
+    post("AutoSearchCard");
+  }
+
+  function triggerTargetedHfRead() {
+    if (!state.connected || state.busy) return;
+    state.inlineAlert = null;
+    state.hfFeedback = { level: "info", text: "正在寻卡读取 ISO 14443-A 与探测 Magic 后门..." };
+    state.scanZone = "hf";
+    renderPcbAndTelemetry();
+    renderHfView();
+    post("Hf14aRead", { probe_magic: state.probeMagic });
+  }
+
+  function triggerTargetedLfRead() {
+    if (!state.connected || state.busy) return;
+    state.inlineAlert = null;
+    state.cloneMatchStamp = false;
+    state.scanZone = "lf";
+    renderPcbAndTelemetry();
+    post("LfReadAdc", { samples: Number($("lfSamplesSel").value) || 16384, auto_demod: true });
+  }
+
+  function triggerFullTune() {
+    if (!state.connected || state.busy) return;
+    state.scanZone = "both";
+    renderPcbAndTelemetry();
+    post("HwTune");
+  }
+
+  function triggerHfScanDump() {
+    if (!state.connected || state.busy) return;
+    state.scanZone = "hf";
+    state.hfFeedback = { level: "info", text: "正在扫描扇区密钥并读取全卡数据..." };
+    renderHfView();
+    post("HfMfScanAndDump", {
+      size: $("hfSizeSel").value,
+      custom_keys: $("hfCustomKeys").value,
+      magic_gen1a_fast: $("hfMagicFastChk").checked,
+    });
+  }
+
+  $("portSelect").addEventListener("change", (e) => { state.selectedPort = e.target.value; });
+  $("btnScanPorts").addEventListener("click", () => post("ScanPorts"));
+  $("btnToggleConn").addEventListener("click", () => {
+    if (state.connected) post("Disconnect");
+    else if (state.selectedPort) post("Connect", { port: state.selectedPort, baud: 115200 });
+  });
+  $("btnReconnectInline").addEventListener("click", () => {
+    if (state.selectedPort) post("Connect", { port: state.selectedPort, baud: 115200 });
+    else post("ScanPorts");
+  });
+  $("btnDropField").addEventListener("click", () => post("HfDropField"));
+  $("btnStopSim").addEventListener("click", () => post("BreakLoop"));
+  $("btnCancelTask").addEventListener("click", () => post("CancelTask"));
+  $("btnQuickTune").addEventListener("click", () => post("QuickVoltages"));
+  $("btnResetCardCtx").addEventListener("click", () => {
+    state.activeCardKind = null;
+    state.inlineAlert = null;
+    state.cloneMatchStamp = false;
+    renderPcbAndTelemetry();
+    renderInspector();
+  });
+
+  $("coilHfZone").addEventListener("click", triggerTargetedHfRead);
+  $("coilLfZone").addEventListener("click", triggerTargetedLfRead);
+
+  // Tune bindings
+  $("btnTunePing").addEventListener("click", () => post("Ping"));
+  $("btnTuneStatus").addEventListener("click", () => { switchTab("console", true); post("HwStatus"); });
+  $("btnTuneQuick").addEventListener("click", () => post("QuickVoltages"));
+  $("btnTuneFull").addEventListener("click", triggerFullTune);
+  $("btnRefreshVer").addEventListener("click", () => post("HwVersion"));
+  $("btnHwDrop").addEventListener("click", () => post("HfDropField"));
+  $("btnHwFpgaOff").addEventListener("click", () => post("FpgaOff"));
+  $("btnHwBreak").addEventListener("click", () => post("BreakLoop"));
+  $("btnHwReset").addEventListener("click", () => post("HwReset"));
+
+  // LF bindings
+  $("btnLfReadDemod").addEventListener("click", triggerTargetedLfRead);
+  $("btnLfWaveOnly").addEventListener("click", () => {
+    state.scanZone = "lf";
+    post("LfReadAdc", { samples: Number($("lfSamplesSel").value) || 16384, auto_demod: false });
+  });
+  $("btnLfClone").addEventListener("click", () => {
+    state.lfVerify = null;
+    state.scanZone = "lf";
+    post("LfEm410xClone", {
+      id_hex: $("lfIdInput").value,
+      clock: Number($("lfClkSelect").value) || 64,
+      chip: $("lfChipSelect").value,
+      verify: $("lfVerifyChk").checked,
+    });
+  });
+  $("btnLfSim").addEventListener("click", () => {
+    post("LfEm410xSim", {
+      id_hex: $("lfIdInput").value,
+      clock: Number($("lfClkSelect").value) || 64,
+      gap: 20,
+    });
+  });
+  $("btnLfSaveVault").addEventListener("click", () => {
+    const clean = $("lfIdInput").value.trim().replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+    if (clean.length !== 10) {
+      showToast("请先填写 10 位十六进制 EM410x 卡号");
+      return;
+    }
+    $("lfSaveNameInput").value = `EM410x ${clean}`;
+    $("lfSaveBar").style.display = "flex";
+    $("lfSaveNameInput").focus();
+  });
+  $("btnLfSaveCancel").addEventListener("click", () => { $("lfSaveBar").style.display = "none"; });
+  $("btnLfSaveConfirm").addEventListener("click", () => {
+    const clean = $("lfIdInput").value.trim().replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+    if (clean.length !== 10) return;
+    const card = { id_40bit: Number(BigInt("0x" + clean)), clock: Number($("lfClkSelect").value) || 64, inverted: false };
+    post("VaultSaveEm410x", { name: $("lfSaveNameInput").value, card });
+    $("lfSaveBar").style.display = "none";
+  });
+
+  function updateT55Decode() {
+    if (Number($("t55Blk").value) === 0 && !$("t55Page1").checked) {
+      const dec = decodeT5577Block0($("t55Data").value);
+      $("t55DecodeLine").style.display = "block";
+      $("t55DecodeLine").textContent = dec ? `Block 0 解析：${dec}` : "请输入 8 位有效十六进制配置块";
+    } else {
+      $("t55DecodeLine").style.display = "none";
+    }
+  }
+  $("t55Blk").addEventListener("input", updateT55Decode);
+  $("t55Data").addEventListener("input", updateT55Decode);
+  $("t55Page1").addEventListener("change", updateT55Decode);
+  $("t55Preset").addEventListener("change", (e) => {
+    if (!e.target.value) return;
+    $("t55Blk").value = "0";
+    $("t55Page1").checked = false;
+    $("t55Data").value = e.target.value;
+    updateT55Decode();
+  });
+  $("btnT55Write").addEventListener("click", () => {
+    post("LfT55xxWriteBlock", {
+      blockno: Number($("t55Blk").value) || 0,
+      data_hex: $("t55Data").value,
+      pwd_hex: $("t55Pwd").value,
+      use_pwd: $("t55UsePwd").checked,
+      page1: $("t55Page1").checked,
+      test_mode: $("t55TestMode").checked,
+    });
+  });
+  $("btnT55Read").addEventListener("click", () => {
+    post("LfT55xxReadBlockWave", {
+      blockno: Number($("t55Blk").value) || 0,
+      page: $("t55Page1").checked ? 1 : 0,
+      pwd_hex: $("t55Pwd").value,
+      use_pwd: $("t55UsePwd").checked,
+    });
+  });
+  $("btnT55Wake").addEventListener("click", () => post("LfT55xxWakeup", { pwd_hex: $("t55Pwd").value }));
+  $("btnT55Wipe").addEventListener("click", () => {
+    post("LfT55xxWipe", { pwd_hex: $("t55Pwd").value, use_pwd: $("t55UsePwd").checked, q5: $("t55WipeQ5").checked });
+  });
+
+  // HF bindings
+  $("hfProbeMagicChk").addEventListener("change", (e) => { state.probeMagic = e.target.checked; });
+  $("btnHfRead").addEventListener("click", triggerTargetedHfRead);
+  $("btnHfScanDump").addEventListener("click", triggerHfScanDump);
+  $("hfShowAllSec").addEventListener("change", (e) => { state.hfShowAllSectors = e.target.checked; renderHfView(); });
+  $("btnHfExportBin").addEventListener("click", () => state.hfDump && post("ExportDump", { format: "bin", dump: state.hfDump }));
+  $("btnHfExportEml").addEventListener("click", () => state.hfDump && post("ExportDump", { format: "eml", dump: state.hfDump }));
+  $("btnHfSaveVault").addEventListener("click", () => {
+    if (!state.hfDump) return;
+    $("hfSaveNameInput").value = `MIFARE ${state.hfDump.uid_hex || "Dump"}`;
+    $("hfSaveBar").style.display = "flex";
+    $("hfSaveNameInput").focus();
+  });
+  $("btnHfSaveCancel").addEventListener("click", () => { $("hfSaveBar").style.display = "none"; });
+  $("btnHfSaveConfirm").addEventListener("click", () => {
+    if (!state.hfDump) return;
+    post("VaultSaveMifare", { name: $("hfSaveNameInput").value, dump: state.hfDump });
+    $("hfSaveBar").style.display = "none";
+  });
+
+  // Non-blocking inline confirmation for full-card write
+  $("btnHfWriteFull").addEventListener("click", () => {
+    if (!state.hfDump) return;
+    $("hfWriteConfirmBar").style.display = "flex";
+  });
+  $("btnHfWriteCancel").addEventListener("click", () => { $("hfWriteConfirmBar").style.display = "none"; });
+  $("btnHfWriteConfirm").addEventListener("click", () => {
+    $("hfWriteConfirmBar").style.display = "none";
+    if (!state.hfDump) return;
+    state.hfFeedback = { level: "info", text: "正在向目标卡写入全卡数据..." };
+    renderHfView();
+    post("HfMfWriteFullDump", {
+      dump: state.hfDump,
+      magic_gen1a: $("hfMagicFastChk").checked,
+      write_block0: $("hfWriteBlk0").checked,
+    });
+  });
+
+  function updateBlock0Preview() {
+    const p = calcBlock0Preview($("hfUidNew").value, $("hfUidAtqa").value, $("hfUidSak").value);
+    $("hfBlock0Preview").textContent = p
+      ? `Block 0 (BCC ${p.bcc}): ${p.spaced}`
+      : "请填写 4 字节 UID、2 字节 ATQA 与 1 字节 SAK";
+  }
+  ["hfUidNew", "hfUidAtqa", "hfUidSak"].forEach((id) => $(id).addEventListener("input", updateBlock0Preview));
+
+  $("btnHfChangeUid").addEventListener("click", () => {
+    state.hfFeedback = { level: "info", text: `正在改写卡片 UID 为 ${$("hfUidNew").value.toUpperCase()}...` };
+    renderHfView();
+    post("HfMfChangeUid", {
+      uid_hex: $("hfUidNew").value,
+      atqa_hex: $("hfUidAtqa").value,
+      sak_hex: $("hfUidSak").value,
+      mode: $("hfUidMode").value,
+      sector0_key_hex: $("hfEditKey").value || "FFFFFFFFFFFF",
+    });
+  });
+  $("btnHfSim").addEventListener("click", () => {
+    post("Hf14aSim", { tagtype: Number($("hfSimType").value) || 1, uid_hex: $("hfSimUid").value });
+  });
+  $("btnHfReadBlk").addEventListener("click", () => {
+    const bno = Number($("hfEditBlk").value) || 0;
+    state.hfFeedback = { level: "info", text: `正在读取块 ${bno}...` };
+    renderHfView();
+    post("HfMfReadBlock", {
+      blockno: bno,
+      key_type: $("hfEditKeyB").checked ? 1 : 0,
+      key_hex: $("hfEditKey").value,
+      magic_gen1a: $("hfEditMagic").checked,
+    });
+  });
+  $("btnHfWriteBlk").addEventListener("click", () => {
+    const bno = Number($("hfEditBlk").value) || 0;
+    state.hfFeedback = { level: "info", text: `正在将新数据写回块 ${bno}...` };
+    renderHfView();
+    post("HfMfWriteBlock", {
+      blockno: bno,
+      key_type: $("hfEditKeyB").checked ? 1 : 0,
+      key_hex: $("hfEditKey").value,
+      data_hex: $("hfEditData").value,
+      magic_gen1a: $("hfEditMagic").checked,
+    });
+  });
+
+  document.querySelectorAll("[data-rawpreset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.rawpreset;
+      if (k === "3000") {
+        $("rawHexInput").value = "30 00";
+        $("rawSel").checked = true; $("rawCrc").checked = true; $("raw7Bit").checked = false;
+      } else if (k === "gen1a40") {
+        $("rawHexInput").value = "40";
+        $("rawSel").checked = false; $("rawCrc").checked = false; $("rawKeep").checked = true; $("raw7Bit").checked = true;
+      } else if (k === "gen1a43") {
+        $("rawHexInput").value = "43";
+        $("rawSel").checked = false; $("rawCrc").checked = false; $("rawKeep").checked = true; $("raw7Bit").checked = false;
+      } else if (k === "apdu") {
+        $("rawHexInput").value = "00 A4 04 00 0E 32 50 41 59 2E 53 59 53 2E 44 44 46 30 31 00";
+        $("rawSel").checked = true; $("rawCrc").checked = true; $("raw7Bit").checked = false;
+      }
+    });
+  });
+  $("btnRawSend").addEventListener("click", () => {
+    post("Hf14aRaw", {
+      hex: $("rawHexInput").value,
+      opts: {
+        append_crc: $("rawCrc").checked,
+        keep_field: $("rawKeep").checked,
+        active_select: $("rawSel").checked,
+        no_select: !$("rawSel").checked,
+        topaz_mode: $("rawTopaz").checked,
+        send_7bit: $("raw7Bit").checked,
+        timeout_ms: 0,
+      },
+    });
+  });
+
+  // Vault & Console bindings
+  $("btnImportDump").addEventListener("click", () => post("ImportDump"));
+  $("vaultSearch").addEventListener("input", renderVaultView);
+
+  document.querySelectorAll('input[name="cliMode"]').forEach((r) => {
+    r.addEventListener("change", () => {
+      state.useExternalPm3 = r.value === "external";
+      $("pm3CliPath").style.display = state.useExternalPm3 ? "inline-block" : "none";
+      renderConsoleView();
+    });
+  });
+  $("pm3CliPath").addEventListener("input", (e) => { state.pm3CliPath = e.target.value; });
+  $("logFilter").addEventListener("input", renderConsoleView);
+  $("btnClearLogs").addEventListener("click", () => { state.logs = []; renderConsoleView(); renderFooter(); });
+  $("btnCopyLogs").addEventListener("click", () => {
+    copyText(state.logs.map((l) => `[${l.timestamp}] ${l.message}`).join("\n"), "全部日志");
+  });
+
+  function sendConsoleInput(cmdStr) {
+    const line = (cmdStr !== undefined ? cmdStr : $("cmdInput").value).trim();
+    if (!line) return;
+    if (cmdStr === undefined) $("cmdInput").value = "";
+    if (state.cmdHistory[state.cmdHistory.length - 1] !== line) state.cmdHistory.push(line);
+    state.cmdHistoryIdx = -1;
+    post("RunConsoleCommand", {
+      cmd_line: line,
+      use_external_pm3: state.useExternalPm3,
+      pm3_binary_path: state.pm3CliPath || "pm3",
+    });
+  }
+
+  $("btnSendCmd").addEventListener("click", () => sendConsoleInput());
+  $("cmdInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      sendConsoleInput();
+    } else if (e.key === "ArrowUp" && state.cmdHistory.length) {
+      e.preventDefault();
+      state.cmdHistoryIdx = state.cmdHistoryIdx < 0 ? state.cmdHistory.length - 1 : Math.max(0, state.cmdHistoryIdx - 1);
+      $("cmdInput").value = state.cmdHistory[state.cmdHistoryIdx];
+    } else if (e.key === "ArrowDown" && state.cmdHistoryIdx >= 0) {
+      e.preventDefault();
+      if (state.cmdHistoryIdx + 1 < state.cmdHistory.length) {
+        state.cmdHistoryIdx++;
+        $("cmdInput").value = state.cmdHistory[state.cmdHistoryIdx];
+      } else {
+        state.cmdHistoryIdx = -1;
+        $("cmdInput").value = "";
+      }
+    }
+  });
+  document.querySelectorAll(".cmd-btn").forEach((btn) => {
+    btn.addEventListener("click", () => sendConsoleInput(btn.dataset.cmd));
+  });
+
+  /* ================= INCOMING RUST EVENTS ================= */
+  window.__pm3Event = function (evt) {
+    if (!evt || !evt.type) return;
+    const p = evt.payload;
+    switch (evt.type) {
+      case "InitState":
+        state.vaultPath = p.vault_path;
+        state.vaultCards = p.vault_cards || [];
+        state.defaultKeyCount = p.default_key_count || 46;
+        if (p.detected_pm3_cli) {
+          state.pm3CliPath = p.detected_pm3_cli;
+          $("pm3CliPath").value = p.detected_pm3_cli;
+        }
+        $("hfKeysLabel").textContent = `额外自定义密钥（每行 12 位 HEX，优先于内置 ${state.defaultKeyCount} 个默认密钥）`;
+        renderAll();
+        break;
+      case "VaultUpdated":
+        state.vaultCards = p || [];
+        renderVaultView();
+        renderInspector();
+        break;
+      case "DumpImported":
+        state.hfDump = p;
+        state.hfDumpSource = "import";
+        $("hfSizeSel").value = p.size;
+        syncHfFormsFromDump(p);
+        state.hfFeedback = { level: "ok", text: `已导入 Dump (UID ${p.uid_hex || "--"})，表单 UID 已同步` };
+        renderHfView();
+        switchTab("hf", true);
+        break;
+      case "PortsScanned":
+        state.ports = p || [];
+        if (state.ports.length && !state.ports.some((x) => x.port_name === state.selectedPort)) {
+          state.selectedPort = state.ports[0].port_name;
+        }
+        renderTopBar();
+        break;
+      case "Connected":
+        state.connected = true;
+        state.connectedPort = p.port;
+        state.selectedPort = p.port;
+        state.version = p.version;
+        state.capabilities = p.capabilities;
+        state.pingMs = p.ping_ms;
+        state.inlineAlert = null;
+        renderAll();
+        break;
+      case "Disconnected":
+        state.connected = false;
+        state.connectedPort = "";
+        state.simLabel = null;
+        state.busy = null;
+        renderAll();
+        break;
+      case "Busy":
+        state.busy = p;
+        if (!p) state.scanZone = null;
+        renderAll();
+        break;
+      case "Progress":
+        state.progress = p;
+        renderFooter();
+        break;
+      case "Log":
+      case "LocalLog":
+        state.logs.push(p);
+        if (state.logs.length > 1500) state.logs.splice(0, 400);
+        if (p.level === "error") {
+          state.inlineAlert = { level: "err", text: p.message };
+          if (state.tab === "hf") state.hfFeedback = { level: "err", text: p.message };
+          renderInspector();
+          renderHfView();
+        } else if (p.level === "warn" && (p.message.includes("未检测到") || p.message.includes("不包含块 0") || p.message.includes("回读卡片失败"))) {
+          state.inlineAlert = { level: "warn", text: p.message };
+          if (state.tab === "hf") state.hfFeedback = { level: "warn", text: p.message };
+          renderInspector();
+          renderHfView();
+        } else if (p.level === "success" && (p.message.includes("写入块") || p.message.includes("全卡写入") || p.message.includes("UID 改写") || p.message.includes("UID 修改成功"))) {
+          state.hfFeedback = { level: "ok", text: p.message };
+          renderHfView();
+        }
+        renderConsoleView();
+        renderFooter();
+        break;
+      case "PingResult":
+        state.pingMs = p;
+        renderInspector();
+        renderFooter();
+        break;
+      case "VersionResult":
+        state.version = p;
+        renderTuneView();
+        renderInspector();
+        break;
+      case "TuneResult":
+        state.tune = p;
+        state.quickLfV = p.v_lf125_v;
+        state.quickHfV = p.v_hf_v;
+        renderPcbAndTelemetry();
+        renderTuneView();
+        renderFooter();
+        break;
+      case "QuickVoltageResult":
+        state.quickLfV = p.lf_v;
+        state.quickHfV = p.hf_v;
+        renderPcbAndTelemetry();
+        renderTuneView();
+        renderFooter();
+        break;
+      case "LfAdcResult":
+        state.lfSamples = p.samples || [];
+        state.oscView = state.lfSamples.length ? [0, state.lfSamples.length - 1] : null;
+        if (p.decoded_em410x) {
+          state.lfCard = p.decoded_em410x;
+          state.activeCardKind = "lf";
+          state.inlineAlert = null;
+          const f = formatEm410x(p.decoded_em410x);
+          $("lfIdInput").value = f.hex;
+          $("lfClkSelect").value = String(p.decoded_em410x.clock);
+        }
+        renderPcbAndTelemetry();
+        renderInspector();
+        renderLfView();
+        break;
+      case "LfCloneVerified": {
+        const ok = Boolean(p.read_back && p.read_back.id_40bit === p.expected_id);
+        const expHex = BigInt(p.expected_id).toString(16).toUpperCase().padStart(10, "0");
+        const msg = ok
+          ? `校验通过！克隆卡回读一致：${expHex}`
+          : p.read_back
+            ? `回读不一致：期望 ${expHex}，实际 ${formatEm410x(p.read_back).hex}`
+            : "写入完成，但当前位置未回读到信号，请移至圆形线圈再验证";
+        state.cloneMatchStamp = ok;
+        state.lfVerify = { ok, text: msg };
+        state.inlineAlert = { level: ok ? "ok" : "warn", text: msg };
+        renderPcbAndTelemetry();
+        renderInspector();
+        renderLfView();
+        break;
+      }
+      case "Hf14aResult":
+        if (p) {
+          state.hfCard = p;
+          state.activeCardKind = "hf";
+          state.inlineAlert = null;
+          if (p.mifare_size) $("hfSizeSel").value = p.mifare_size;
+          if (p.uid && p.uid.length === 4) {
+            const hex = formatHexCompact(p.uid);
+            $("hfUidNew").value = hex;
+            $("hfSimUid").value = hex;
+            $("hfUidAtqa").value = `${p.atqa[0].toString(16).toUpperCase().padStart(2, "0")}${p.atqa[1].toString(16).toUpperCase().padStart(2, "0")}`;
+            $("hfUidSak").value = p.sak.toString(16).toUpperCase().padStart(2, "0");
+            updateBlock0Preview();
+          }
+          $("hfMagicFastChk").checked = Boolean(p.magic_flags & 1);
+          state.hfFeedback = {
+            level: "ok",
+            text: `寻卡成功：${p.card_type} · UID ${formatHexSpaced(p.uid)}`,
+          };
+        } else {
+          state.hfFeedback = { level: "warn", text: "未检测到 ISO 14443-A 卡片，请将卡片置于方形高频天线区" };
+        }
+        renderPcbAndTelemetry();
+        renderInspector();
+        renderHfView();
+        break;
+      case "Hf14aRawResult":
+        state.hfRawRx = p || [];
+        renderHfView();
+        break;
+      case "HfMfDumpResult":
+        state.hfDump = p;
+        state.hfDumpSource = "scan";
+        state.hfSelectedSector = 0;
+        syncHfFormsFromDump(p);
+        state.hfFeedback = {
+          level: "ok",
+          text: `全卡读取完成：UID ${p.uid_hex || "--"} · ${p.sectors.length} 扇区数据已载入下方编辑器`,
+        };
+        renderHfView();
+        break;
+      case "HfMfSingleBlockResult":
+        state.hfEditingBlock = p.blockno;
+        $("hfEditBlk").value = String(p.blockno);
+        $("hfEditData").value = formatHexSpaced(p.data);
+        state.hfFeedback = { level: "ok", text: `读取块 ${p.blockno} 成功：${formatHexSpaced(p.data)}` };
+        renderHfView();
+        break;
+      case "SimStateChanged":
+        state.simLabel = p;
+        renderTopBar();
+        renderPcbAndTelemetry();
+        break;
+    }
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ================= STANDALONE BROWSER ADAPTER ================= */
+  function buildPreviewData() {
+    const sweep = [];
+    for (let f = 55; f <= 210; f += 1.5) {
+      const dist = (f - 122.45) / 14.5;
+      // Exact peak at 122.45 kHz = 25.70 V (matches Peak KPI!)
+      const v = 24.5 / (1 + dist * dist) + 1.2;
+      sweep.push([Number(f.toFixed(2)), Number(v.toFixed(2))]);
+    }
+    const adc = [];
+    for (let i = 0; i < 2048; i++) {
+      const bit = Math.floor(i / 32) % 2 === 0 ? 1 : -1;
+      adc.push(Math.round(bit * 76 + Math.sin(i * 0.45) * 9));
+    }
+    const sectors = Array.from({ length: 16 }, (_, s) => ({
+      sector: s,
+      key_a: s < 14 ? [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF] : [0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5],
+      key_b: [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
+      blocks: [0, 1, 2, 3].map((off) => {
+        if (s === 0 && off === 0) return [0x04, 0xA3, 0x2B, 0x91, 0x1D, 0x08, 0x04, 0x00, 0x44, 0x00, 0xC8, 0x08, 0x00, 0x00, 0x00, 0x00];
+        if (off === 3) return [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x07, 0x80, 0x69, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+        return Array.from({ length: 16 }, (_, j) => (s === 1 && off === 0 ? [0x50, 0x4D, 0x33, 0x2D, 0x41, 0x43, 0x43, 0x45, 0x53, 0x53, 0x2D, 0x30, 0x31, 0x00, 0x00, 0x00][j] : 0));
+      }),
+    }));
+    return { sweep, adc, sectors };
+  }
+
+  function handleStandaloneAction(cmd, args) {
+    const d = buildPreviewData();
+    const ts = new Date().toTimeString().slice(0, 8);
+    if (cmd === "AutoSearchCard" || cmd === "Hf14aRead") {
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: ts, level: "success", message: "寻卡成功 · UID 04 A3 2B 91 · MIFARE Classic 1K · Gen 1a" },
+      });
+      window.__pm3Event({
+        type: "Hf14aResult",
+        payload: {
+          uid: [0x04, 0xA3, 0x2B, 0x91],
+          atqa: [0x04, 0x00],
+          sak: 0x08,
+          ats: [],
+          select_status: 2,
+          card_type: "MIFARE Classic 1K (S50 / 门禁IC卡)",
+          mifare_size: "S50",
+          magic_flags: 1,
+          magic_labels: ["Gen 1a (UID后门)"],
+        },
+      });
+    } else if (cmd === "LfReadAdc") {
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: ts, level: "success", message: "解调成功 EM410x · HEX 0F0368568B · RF/64" },
+      });
+      window.__pm3Event({
+        type: "LfAdcResult",
+        payload: {
+          samples: d.adc,
+          decoded_em410x: { id_40bit: 0x0F0368568B, clock: 64, inverted: false },
+        },
+      });
+    } else if (cmd === "LfEm410xClone") {
+      window.__pm3Event({
+        type: "LfCloneVerified",
+        payload: {
+          expected_id: 0x0F0368568B,
+          read_back: { id_40bit: 0x0F0368568B, clock: 64, inverted: false },
+        },
+      });
+    } else if (cmd === "HwTune") {
+      window.__pm3Event({
+        type: "TuneResult",
+        payload: {
+          v_lf125_v: 25.60, v_lf134_v: 17.88, v_lfconf_v: 25.60, v_hf_v: 57.24,
+          peak_v: 25.70, peak_freq_khz: 122.45, peak_divisor: 97, q_factor: 6.43,
+          lf_sweep: d.sweep,
+        },
+      });
+    } else if (cmd === "HfMfScanAndDump") {
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: ts, level: "success", message: "MIFARE 全卡扫描读取完成：64/64 块，32/32 密钥" },
+      });
+      window.__pm3Event({
+        type: "HfMfDumpResult",
+        payload: { uid_hex: "04A32B91", size: "S50", sectors: d.sectors },
+      });
+    } else if (cmd === "HfMfChangeUid" && args) {
+      const u = (args.uid_hex || "").toUpperCase();
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: ts, level: "success", message: `UID 修改成功！新 UID: ${u}` },
+      });
+    } else if (cmd === "HfMfReadBlock" && args) {
+      window.__pm3Event({
+        type: "HfMfSingleBlockResult",
+        payload: { blockno: args.blockno, data: [0x50, 0x4D, 0x33, 0x2D, 0x41, 0x43, 0x43, 0x45, 0x53, 0x53, 0x2D, 0x30, 0x31, 0x00, 0x00, 0x00] },
+      });
+    } else if (cmd === "HfMfWriteBlock" && args) {
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: ts, level: "success", message: `写入块 ${args.blockno} 成功: ${args.data_hex}` },
+      });
+    } else if (cmd === "HfMfWriteFullDump") {
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: ts, level: "success", message: "全卡写入完成：成功 64 块，失败 0 块" },
+      });
+    } else if (cmd === "Hf14aRaw") {
+      window.__pm3Event({ type: "Hf14aRawResult", payload: [0x0A] });
+    } else if (cmd === "VaultSaveEm410x" && args) {
+      state.vaultCards.unshift({ name: args.name, saved_at: "2026-12-02 16:35:08", kind: { kind: "Em410x", data: args.card } });
+      renderVaultView();
+      renderInspector();
+      showToast(`已保存到卡片库：${args.name}`);
+    } else if (cmd === "VaultSaveMifare" && args) {
+      state.vaultCards.unshift({ name: args.name, saved_at: "2026-12-02 16:35:08", kind: { kind: "Mifare", data: args.dump } });
+      renderVaultView();
+      renderInspector();
+      showToast(`已保存到卡片库：${args.name}`);
+    } else if (cmd === "VaultRename" && args) {
+      if (state.vaultCards[args.index] && args.name.trim()) {
+        state.vaultCards[args.index].name = args.name.trim();
+        renderVaultView();
+        renderInspector();
+        showToast(`已重命名为：${args.name.trim()}`);
+      }
+    } else if (cmd === "VaultDelete" && args) {
+      state.vaultCards.splice(args.index, 1);
+      renderVaultView();
+      renderInspector();
+    } else if (cmd === "LfEm410xSim" && args) {
+      window.__pm3Event({ type: "SimStateChanged", payload: `正在模拟 LF EM410x · ID ${args.id_hex.toUpperCase()} (RF/${args.clock})` });
+    } else if (cmd === "Hf14aSim" && args) {
+      window.__pm3Event({ type: "SimStateChanged", payload: `正在模拟 HF ISO 14443-A · UID ${args.uid_hex.toUpperCase()}` });
+    } else if (cmd === "BreakLoop") {
+      window.__pm3Event({ type: "SimStateChanged", payload: null });
+    } else if (cmd === "Ping") {
+      window.__pm3Event({ type: "PingResult", payload: 0.34 });
+      showToast("Ping 响应：0.34 ms");
+    } else if (cmd === "RunConsoleCommand" && args) {
+      window.__pm3Event({ type: "Log", payload: { timestamp: ts, level: "command", message: args.cmd_line } });
+      window.__pm3Event({ type: "Log", payload: { timestamp: ts, level: "success", message: `已执行 ${args.cmd_line}` } });
+    }
+  }
+
+  /* ================= BOOTSTRAP ================= */
+  window.addEventListener("DOMContentLoaded", () => {
+    positionSlider(false);
+    const params = new URLSearchParams(window.location.search);
+    const initTab = params.get("tab");
+
+    if (HAS_IPC) {
+      post("Ready");
+    } else {
+      const d = buildPreviewData();
+      window.__pm3Event({
+        type: "InitState",
+        payload: {
+          vault_path: "./cards_vault.json",
+          vault_cards: [
+            { name: "示例 EM410x 门禁卡", saved_at: "2026-01-01 12:00:00", kind: { kind: "Em410x", data: { id_40bit: 0x0F0368568B, clock: 64, inverted: false } } },
+            { name: "示例 MIFARE 1K 卡片", saved_at: "2026-01-01 12:05:00", kind: { kind: "Mifare", data: { uid_hex: "04A32B91", size: "S50", sectors: d.sectors } } },
+          ],
+          detected_pm3_cli: null,
+          default_key_count: 46,
+        },
+      });
+      window.__pm3Event({
+        type: "PortsScanned",
+        payload: [{
+          port_name: "/dev/cu.usbmodem00001",
+          short_name: "usbmodem00001",
+          label: "Proxmark3 (/dev/cu.usbmodem00001) [iceman__demo0000]",
+          is_proxmark: true,
+        }],
+      });
+      window.__pm3Event({
+        type: "Connected",
+        payload: {
+          port: "/dev/cu.usbmodem00001",
+          ping_ms: 0.34,
+          version: {
+            chip_id: 0x270b0a40,
+            section_size: 364661,
+            bootrom: "Iceman/master/v4.18341",
+            os: "Iceman/master/v4.18341",
+            fpga_images: ["fpga_pm3_lf.ncd", "fpga_pm3_hf.ncd", "fpga_pm3_felica.ncd", "fpga_pm3_hf_15.ncd"],
+          },
+          capabilities: {
+            version: 6, bigbuf_size: 39708, via_usb: true,
+            compiled_lf: true, compiled_iso14443a: true, compiled_iso14443b: true,
+            compiled_iso15693: true, compiled_felica: true, compiled_iclass: true,
+            compiled_legic: true, compiled_hitag: true, hw_available_flash: true, is_rdv4: false,
+          },
+        },
+      });
+      window.__pm3Event({
+        type: "TuneResult",
+        payload: {
+          v_lf125_v: 25.60, v_lf134_v: 17.88, v_lfconf_v: 25.60, v_hf_v: 57.24,
+          peak_v: 25.70, peak_freq_khz: 122.45, peak_divisor: 97, q_factor: 6.43,
+          lf_sweep: d.sweep,
+        },
+      });
+      window.__pm3Event({
+        type: "LfAdcResult",
+        payload: { samples: d.adc, decoded_em410x: null },
+      });
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: "12:00:00", level: "success", message: "已连接 /dev/cu.usbmodem00001 · Ping 0.34 ms · BigBuf 39708 B · Iceman v4.18341" },
+      });
+      window.__pm3Event({
+        type: "Log",
+        payload: { timestamp: "12:00:08", level: "info", message: "天线调谐完成 · LF 125 kHz 25.60 V · LF 134.2 kHz 17.88 V · HF 57.24 V" },
+      });
+    }
+
+    if (initTab && ["bench", "tune", "lf", "hf", "vault", "console"].includes(initTab)) {
+      switchTab(initTab, false);
+    }
+    requestAnimationFrame(() => positionSlider(false));
+  });
+})();
+</script>
+</body>
+</html>
