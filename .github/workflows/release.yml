@@ -4,12 +4,12 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
     paths-ignore:
       - 'README.md'
       - 'CHANGELOG.md'
       - 'docs/**'
-  tags:
-    - 'v*'
   workflow_dispatch:
 
 permissions:
